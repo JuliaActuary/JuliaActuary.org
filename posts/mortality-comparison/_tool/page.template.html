@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mortality table comparison tool</title>
+<style>
+/*__SHARED_CSS__*/
+  .page { max-width: 1480px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+  @media (max-width: 720px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  .field { display: grid; gap: 6px; align-content: start; }
+  .field label.name { font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .field input[type="text"] {
+    font: inherit;
+    width: 100%;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    border: 1px solid var(--axis);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .field small { color: var(--text-secondary); font-size: 12px; }
+  .field small.error { color: var(--critical); }
+  .check { display: flex; align-items: center; gap: 6px; }
+  .check input { accent-color: var(--series-1); margin: 0; }
+  .check input:disabled + span { color: var(--text-secondary); }
+  .chart-title { font-size: 12px; color: var(--text-secondary); margin: 0 0 2px 56px; }
+  .legend li { align-items: flex-start; }
+  .legend .key { margin-top: 5px; }
+  .point { fill: var(--surface-1); stroke-width: 1.5; }
+  /* the notebook's grey bar at the selected issue age */
+  .age-bar { stroke: #8c8c8c; stroke-opacity: 0.65; stroke-width: 3; }
+  /* a contour plot and its colour bar; their colours are the data's, the same on a light and a dark page */
+  .contour { display: grid; grid-template-columns: minmax(0, 1fr) 58px; }
+  .colourbar { display: block; width: 58px; }
+  .colourbar text { font-size: 12px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .colourbar .edge { fill: none; stroke: var(--axis); }
+  .iso { fill: none; stroke: #111; stroke-opacity: 0.4; stroke-width: 0.75; }
+  .chart text.iso-label { font-size: 11px; fill: #111; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
+  .cell-outline { fill: none; stroke: #111; stroke-width: 1; }
+  .cell-outline.outer { stroke: #fff; stroke-width: 3; }
+  .scroll { max-height: 320px; overflow: auto; }
+  .scroll thead th { position: sticky; top: 0; background: var(--surface-1); }
+  details summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+  details[open] summary { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Mortality table comparison tool</h1>
+    <p>Compare the rates of two mortality tables of
+      <a href="https://github.com/JuliaActuary/MortalityTables.jl">MortalityTables.jl</a>: the rates from an issue
+      age, the life expectancy by issue age, and the ratio of the rates by issue age and duration.</p>
+  </header>
+
+  <p id="status" class="error" role="alert" hidden></p>
+  <p id="loading" class="muted" hidden>Reading the tables…</p>
+
+  <div id="app" hidden style="display: grid; gap: 20px;">
+    <section class="card" aria-label="Tables and issue age">
+      <div class="pair">
+        <div class="field">
+          <label class="name" for="name-a"><span id="key-a"></span>Table A</label>
+          <input id="name-a" type="text" list="names" autocomplete="off" spellcheck="false">
+          <small id="info-a"></small>
+          <label class="check"><input id="sel-a" type="checkbox" checked><span>Use select rates (if available)</span></label>
+        </div>
+        <div class="field">
+          <label class="name" for="name-b"><span id="key-b"></span>Table B</label>
+          <input id="name-b" type="text" list="names" autocomplete="off" spellcheck="false">
+          <small id="info-b"></small>
+          <label class="check"><input id="sel-b" type="checkbox" checked><span>Use select rates (if available)</span></label>
+        </div>
+      </div>
+      <small class="muted">Type part of a table's name and pick it from the list, or type its mort.SOA.org ID.
+        <span id="count"></span></small>
+      <datalist id="names"></datalist>
+      <div class="control" style="max-width: 420px;">
+        <div class="control-head"><label for="age">Issue age</label><output id="age-out" for="age"></output></div>
+        <input id="age" type="range" min="18" max="100" step="1" value="50">
+      </div>
+    </section>
+
+    <div class="row">
+    <section class="card">
+      <h2 id="rates-title">Mortality rates from the issue age</h2>
+      <ul class="legend" id="legend-rates"></ul>
+      <div class="pair">
+        <div>
+          <p class="chart-title">Unscaled</p>
+          <div class="chart">
+            <svg id="rates-linear" tabindex="0" role="img" aria-label="The two tables' mortality rates by duration from the issue age. Arrow keys read the rates at each duration; the table at the end of the page has the same numbers."></svg>
+            <div class="tip" id="rates-linear-tip" hidden></div>
+          </div>
+        </div>
+        <div>
+          <p class="chart-title">Log scaled</p>
+          <div class="chart">
+            <svg id="rates-log" tabindex="0" role="img" aria-label="The same rates on a logarithmic scale. Arrow keys read the rates at each duration."></svg>
+            <div class="tip" id="rates-log-tip" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Life expectancy</h2>
+      <ul class="legend" id="legend-life"></ul>
+      <div class="chart">
+        <svg id="life" tabindex="0" role="img" aria-label="Issue age plus curtate life expectancy, by issue age from 20 to 100, for the two tables. Arrow keys read the values at each age."></svg>
+        <div class="tip" id="life-tip" hidden></div>
+      </div>
+    </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Ratio of the rates: table B over table A</h2>
+        <p class="muted" id="ratio-names"></p>
+      </div>
+      <div class="pair">
+        <div>
+          <p class="chart-title">Ratio</p>
+          <div class="contour">
+            <div class="chart">
+              <svg id="ratio" tabindex="0" role="img" aria-label="Filled contours of the ratio of table B's rate to table A's, for issue ages 25 to 80 and each duration. Arrow keys read the ratio at each issue age and duration."></svg>
+              <div class="tip" id="ratio-tip" hidden></div>
+            </div>
+            <svg class="colourbar" id="ratio-bar" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div>
+          <p class="chart-title">Ratio (log scaled)</p>
+          <div class="contour">
+            <div class="chart">
+              <svg id="ratio-log" tabindex="0" role="img" aria-label="Filled contours of the natural logarithm of the same ratio, with colours from -3 to 3: 0 where the two rates are equal. Arrow keys read the ratio at each issue age and duration."></svg>
+              <div class="tip" id="ratio-log-tip" hidden></div>
+            </div>
+            <svg class="colourbar" id="ratio-log-bar" aria-hidden="true"></svg>
+          </div>
+        </div>
+      </div>
+      <p class="muted" id="ratio-note"></p>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary id="table-title">Rates from the issue age</summary>
+        <div class="table-wrap scroll"><table id="table"></table></div>
+      </details>
+    </section>
+  </div>
+
+  <footer>
+    <p>The calculation is the Julia code of the Pluto notebook <code>MortalityTableComparison.jl</code>, with
+      MortalityTables.jl's life expectancy, compiled to __SIZE__ KB of WebAssembly (__FUNCS__ functions) by
+      WasmCodegen.jl. It runs in this page: there is no server and no Julia runtime. The page has the rates of
+      __TABLES__ of the package's tables (__TABLES_SIZE__ MB, compressed) and gives the module the two it compares.
+      A comparison takes <span id="timing">…</span> here, and __NATIVE__ ms in native Julia on the machine that
+      built the page.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+/*__SHARED_JS__*/
+
+  // ---------- this page ----------
+/*__LOADER_JS__*/
+/*__CONTOUR_JS__*/
+
+  const TABLES_GZ = "__TABLES_BASE64__";
+  // the notebook's defaults
+  const DEFAULT_A = "1975-80 Modified Basic Table with Milliman Extension - Male, ALB";
+  const DEFAULT_B = "2015 VBT Male Non-Smoker RR100 ALB";
+  const LIFE_AGES = [20, 100], ISSUE_AGES = [25, 80];     // as model.jl's
+  const A = { slot: 1, key: "a", letter: "A", color: "var(--series-1)" };
+  const B = { slot: 2, key: "b", letter: "B", color: "var(--series-2)" };
+
+  const ex = loadModule("__WASM_BASE64__");
+  if (!ex) return;
+  $("loading").hidden = false;
+
+  /** The tables of tables.json.gz (see tables.jl). */
+  async function readTables() {
+    const bytes = Uint8Array.from(atob(TABLES_GZ), (c) => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).json();
+  }
+
+  readTables().then(start, (err) => {
+    $("loading").hidden = true;
+    $("status").hidden = false;
+    $("status").textContent = "This browser could not read the tables in the page. " + err.message;
+  });
+
+  function start(data) {
+    $("loading").hidden = true;
+    $("app").hidden = false;
+    $("count").textContent = `${data.names.length.toLocaleString("en")} tables are in this page.`;
+    for (const name of data.names) html("option", null, null, $("names")).value = name;
+    lineKey(A, $("key-a"));
+    lineKey(B, $("key-b"));
+
+    // ---------- state: the two tables, the checkboxes, the issue age, and the address after # ----------
+    const params = readHash();
+    const byId = (id) => (/^\d+$/.test(id ?? "") ? data.ids.indexOf(Number(id)) : -1);
+    for (const [s, fallback] of [[A, DEFAULT_A], [B, DEFAULT_B]]) {
+      s.index = byId(params.get(s.key));
+      if (s.index < 0) s.index = Math.max(0, data.names.indexOf(fallback));
+      s.loaded = -1;
+      s.input = $("name-" + s.key);
+      s.check = $("sel-" + s.key);
+      s.info = $("info-" + s.key);
+      if (params.get("s" + s.key) === "0") s.check.checked = false;
+    }
+    const age = $("age");
+    {
+      const v = Number(params.get("age"));
+      if (Number.isInteger(v) && v >= 18 && v <= 100) age.value = v;
+    }
+    const saveState = () => writeHash({ a: data.ids[A.index], b: data.ids[B.index], age: age.value,
+                                        sa: A.check.checked ? 1 : 0, sb: B.check.checked ? 1 : 0 });
+
+    /** The table a name, or a mort.SOA.org ID, is of; -1 if the page has none. */
+    function resolve(text) {
+      const t = text.trim();
+      const i = data.names.indexOf(t);
+      return i >= 0 ? i : byId(t);
+    }
+    function describe(s) {
+      const t = data.tables[s.index];
+      s.input.value = data.names[s.index];
+      s.info.className = "";
+      s.info.textContent = `mort.SOA.org ID ${data.ids[s.index]} · ultimate rates for ages ${t.u0} to ${t.u0 + t.u.length - 1} · ` +
+        (t.s ? `select rates for issue ages ${t.s0} to ${t.s0 + t.s.length - 1}` : "no select rates");
+      s.check.disabled = !t.s;
+    }
+
+    /** Give the module the tables it does not have yet, run the comparison, and read its results. */
+    function compute() {
+      for (const s of [A, B]) {
+        if (s.loaded !== s.index) loadTable(ex, s.slot, data.tables[s.index]);
+        s.loaded = s.index;
+      }
+      const issueAge = Number(age.value);
+      const durations = ex.compare(A.check.checked ? 1 : 0, B.check.checked ? 1 : 0, issueAge);
+      const r = { issueAge, durations, rates: {}, life: {}, ratio: [] };
+      for (const s of [A, B]) {
+        r.rates[s.key] = [];
+        for (let i = 1, n = ex.n_rates(s.slot); i <= n; i++) r.rates[s.key].push(ex.rate(s.slot, i));
+        r.life[s.key] = [];
+        for (let i = 1; i <= LIFE_AGES[1] - LIFE_AGES[0] + 1; i++) r.life[s.key].push(ex.life_expectancy_at(s.slot, i));
+      }
+      for (let i = 1; i <= ISSUE_AGES[1] - ISSUE_AGES[0] + 1; i++) {
+        const row = [];
+        for (let j = 1; j <= durations; j++) row.push(ex.ratio(i, j));
+        r.ratio.push(row);
+      }
+      return r;
+    }
+
+    const rate = (v) => (Number.isFinite(v) ? String(Number(v.toPrecision(4))) : "–");
+    const times = (v) => (Number.isFinite(v) ? Number(v.toPrecision(3)) + "×" : "–");
+    function note(f, el, text) {
+      svg("text", { class: "note", x: (f.m.l + f.w - f.m.r) / 2, y: (f.m.t + f.h - f.m.b) / 2, "text-anchor": "middle" }, el).textContent = text;
+    }
+
+    // ---------- the plots ----------
+    function drawRates(r, id, log) {
+      const el = $(id), a = r.rates.a, b = r.rates.b, n = Math.max(a.length, b.length);
+      const shown = [...a, ...b].filter((v) => Number.isFinite(v) && (!log || v > 0));
+      const step = niceStep(Math.max(n, 5), 5);
+      const xa = linearAxis(0, Math.ceil(Math.max(n, 5) / step - 1e-9) * step, step);
+      const ya = !shown.length ? linearAxis(0, 1, 0.25) : log ? logAxis(Math.min(...shown), Math.max(...shown)) : axisFromZero(Math.max(...shown), 4);
+      const f = frame(el, 300, { x: xa, y: ya, xTitle: "Duration", yTitle: "Mortality rate" });
+      if (!shown.length) return (note(f, el, "Neither table has rates from this issue age."), hover(el, $(id + "-tip"), f, [], null, 0));
+      const py = (v) => (Number.isFinite(v) && (!log || v > 0) ? f.y(v) : NaN);
+      for (const s of [A, B]) {
+        svg("path", { class: "line", d: linePath(r.rates[s.key].map((v, i) => [f.x(i + 1), py(v)])) }, f.marks).style.stroke = s.color;
+      }
+      hover(el, $(id + "-tip"), f, Array.from({ length: n }, (_, i) => f.x(i + 1)), (i, layer, tip) => {
+        html("div", "tip-head", `Duration ${i + 1} · attained age ${r.issueAge + i}`, tip);
+        let sum = 0, k = 0;
+        for (const s of [A, B]) {
+          const v = r.rates[s.key][i];
+          if (v === undefined) continue;
+          tipRow(tip, s, rate(v), "table " + s.letter);
+          if (!Number.isFinite(py(v))) continue;
+          svg("circle", { class: "dot", cx: f.x(i + 1), cy: py(v), r: 5 }, layer).style.fill = s.color;
+          sum += py(v); k++;
+        }
+        return k ? sum / k : f.h / 2;
+      }, 0);
+    }
+
+    function drawLife(r) {
+      const el = $("life");
+      const values = [...r.life.a, ...r.life.b].filter(Number.isFinite);
+      // the notebook's range (65 to 100) while the values are in it
+      let ya = linearAxis(65, 100, 5);
+      if (values.length && (Math.min(...values) < 65 || Math.max(...values) > 100)) {
+        const lo = Math.min(65, ...values), hi = Math.max(100, ...values), step = niceStep(hi - lo, 6);
+        ya = linearAxis(Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step, step);
+      }
+      const f = frame(el, 300, { x: linearAxis(LIFE_AGES[0], LIFE_AGES[1], 10), y: ya,
+                                 xTitle: "Issue age", yTitle: "Issue age + life expectancy" });
+      if (r.issueAge >= LIFE_AGES[0]) {
+        const mx = f.x(r.issueAge), right = mx < f.w * 0.7;
+        svg("line", { class: "age-bar", x1: mx, x2: mx, y1: f.m.t - 4, y2: f.h - f.m.b }, f.marks);
+        svg("text", { class: "note", x: mx + (right ? 6 : -6), y: f.h - f.m.b - 8, "text-anchor": right ? "start" : "end" }, el)
+          .textContent = "Selected issue age " + r.issueAge;
+      }
+      // the notebook's markers: a ring per issue age, smaller where the plot is narrow. Not in the
+      // group that is clipped to the plot: the first one is on its edge.
+      const points = svg("g", {}, el);
+      for (const s of [A, B]) {
+        r.life[s.key].forEach((v, i) => {
+          if (!Number.isFinite(v)) return;
+          svg("circle", { class: "point", cx: f.x(LIFE_AGES[0] + i).toFixed(1), cy: f.y(v).toFixed(1), r: f.w < 520 ? 2 : 3 }, points).style.stroke = s.color;
+        });
+      }
+      el.appendChild(f.top);
+      if (!values.length) note(f, el, "Neither table has rates at these ages.");
+      const n = LIFE_AGES[1] - LIFE_AGES[0] + 1;
+      hover(el, $("life-tip"), f, Array.from({ length: n }, (_, i) => f.x(LIFE_AGES[0] + i)), (i, layer, tip) => {
+        html("div", "tip-head", "Issue age " + (LIFE_AGES[0] + i), tip);
+        let sum = 0, k = 0;
+        for (const s of [A, B]) {
+          const v = r.life[s.key][i];
+          tipRow(tip, s, Number.isFinite(v) ? v.toFixed(2) : "–", "table " + s.letter);
+          if (!Number.isFinite(v)) continue;
+          svg("circle", { class: "dot", cx: f.x(LIFE_AGES[0] + i), cy: f.y(v), r: 5 }, layer).style.fill = s.color;
+          sum += f.y(v); k++;
+        }
+        return k ? sum / k : f.h / 2;
+      }, Math.max(0, r.issueAge - LIFE_AGES[0]));
+    }
+
+    // ---------- the ratio: the notebook's two filled contour plots ----------
+    const minus = (text) => text.replace("-", "−");
+    /** What a plot colours: its bands (from `first`, each `width` wide; a value past the ends has the end's colour), their colours, and the levels with a line and a label. */
+    const CONTOURS = [
+      { id: "ratio", yTitle: "Select issue age",
+        value: (v) => (Number.isFinite(v) ? v : NaN),
+        // bands over all of the ratios; over the middle 98% of them if a few extreme ones would take most of the colours
+        scale(values) {
+          const sorted = [...values].sort((p, q) => p - q), q = (p) => sorted[Math.round(p * (sorted.length - 1))];
+          const all = q(1) - q(0) <= 1.5 * (q(0.99) - q(0.01));
+          const lo = all ? q(0) : q(0.01), hi = all ? q(1) : q(0.99), width = niceStep(hi - lo || Math.abs(hi) || 1, 10);
+          const first = Math.floor(lo / width + 1e-9) * width, n = Math.max(1, Math.ceil((hi - first) / width - 1e-9));
+          const d = decimals(width), edge = (k) => first + k * width;
+          return { first, width, n, colour: (k) => mapColour(VIRIDIS, n > 1 ? k / (n - 1) : 0.5),
+                   lines: Array.from({ length: n - 1 }, (_, k) => edge(k + 1)), format: (t) => t.toFixed(d), tick: (t) => t.toFixed(d),
+                   ticks: Array.from({ length: n + 1 }, (_, k) => edge(k)).filter((_, k) => n <= 12 || k % 2 === 0),
+                   open: [sorted[0] < first - 1e-9, sorted[sorted.length - 1] > edge(n) + 1e-9] };
+        } },
+      { id: "ratio-log", yTitle: "Issue age", log: true,
+        // the notebook's log, with its colours from -3 to 3; a ratio of 0 or of infinity is past them
+        value: (v) => (Number.isNaN(v) || v < 0 ? NaN : Math.max(-4, Math.min(4, Math.log(v)))),
+        scale(values) {
+          const lo = Math.min(...values), hi = Math.max(...values), step = Math.max(0.1, niceStep(hi - lo || 1, 6));
+          const d = decimals(step);
+          return { first: -3, width: 0.1, n: 60, colour: (k) => mapColour(TURBO, (k + 0.5) / 60),
+                   lines: ticks(lo, hi, step).filter((t) => t > lo && t < hi), format: (t) => minus((Math.abs(t) < 1e-9 ? 0 : t).toFixed(d)),
+                   ticks: [-3, -2, -1, 0, 1, 2, 3], tick: (t) => minus(String(t)), open: [false, false] };
+        } },
+    ];
+
+    /** The contours of a plot in grid units, kept while the ratios are the same: the issue age does not change them. */
+    function contoursOf(plot, r) {
+      const flat = r.ratio.flat();
+      const kept = plot.kept;
+      if (kept && kept.cols === r.durations && kept.flat.length === flat.length && kept.flat.every((v, i) => Object.is(v, flat[i]))) return kept;
+      const z = r.ratio.map((row) => row.map(plot.value));
+      const values = z.flat().filter(Number.isFinite);
+      const c = (plot.kept = { flat, cols: r.durations, z, values, layers: [], lines: [] });
+      if (!values.length) return c;
+      const g = filledGrid(z), s = (c.scale = plot.scale(values));
+      let lo = Infinity, hi = -Infinity;
+      for (const v of g.v) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      // the band of the lowest value over all of the grid, and each band above it over the part at its edge or more
+      const band = (v) => Math.max(0, Math.min(s.n - 1, Math.floor((v - s.first) / s.width + 1e-9)));
+      c.layers.push({ rings: contourRings(g, lo), colour: s.colour(band(lo)) });
+      for (let k = band(lo) + 1; k < s.n && s.first + k * s.width <= hi; k++) {
+        c.layers.push({ rings: contourRings(g, s.first + k * s.width), colour: s.colour(k) });
+      }
+      // lines where there is something to go around: four neighbouring cells with ratios. Tables with
+      // ratios at separate issue ages only have rows of cells, and no lines.
+      const block = z.some((row, i) => i > 0 && row.some((_, j) => j > 0 &&
+        [z[i][j], z[i - 1][j], z[i][j - 1], z[i - 1][j - 1]].every(Number.isFinite)));
+      if (block) for (const t of s.lines) if (t > lo && t < hi) c.lines.push({ t, rings: contourRings(g, t) });
+      return c;
+    }
+
+    function drawContour(r, plot) {
+      const el = $(plot.id), tip = $(plot.id + "-tip"), bar = $(plot.id + "-bar");
+      const nd = r.durations, ni = ISSUE_AGES[1] - ISSUE_AGES[0] + 1, height = 360;
+      const cols = Math.max(nd, 5), step = niceStep(cols, 8) >= 5 ? niceStep(cols, 8) : 5;
+      const f = frame(el, height, {
+        x: { range: [0.5, cols + 0.5], ticks: ticks(1, cols, step), format: String },
+        y: { range: [ISSUE_AGES[0] - 0.5, ISSUE_AGES[1] + 0.5], ticks: ticks(30, ISSUE_AGES[1], 10), format: String },
+        xTitle: "Duration", yTitle: plot.yTitle, noGrid: true });
+      bar.replaceChildren();
+      bar.setAttribute("viewBox", `0 0 58 ${height}`);
+      bar.setAttribute("height", height);
+      el.onpointermove = el.onpointerleave = el.onfocus = el.onblur = el.onkeydown = null;
+      tip.hidden = true;
+      const c = nd ? contoursOf(plot, r) : null;
+      if (!c || !c.values.length) {
+        return note(f, el, !nd ? "No durations to compare: one of the tables has no rates past age 80."
+                               : "The tables have no rates in common at these issue ages.");
+      }
+      const s = c.scale, px = f.x, py = (row) => f.y(ISSUE_AGES[0] + row - 1);
+      const cw = f.x(2) - f.x(1), ch = f.y(ISSUE_AGES[0]) - f.y(ISSUE_AGES[0] + 1);
+      const has = (i, j) => i >= 0 && i < ni && j >= 0 && j < nd && Number.isFinite(c.z[i][j]);
+
+      // the cells with a ratio: the contours are drawn in them only. A run of cells of a row is a
+      // rectangle, a little taller than the row so that no line of the page shows between two rows.
+      const clip = svg("clipPath", { id: plot.id + "-cells" }, svg("defs", {}, el));
+      for (let i = 0; i < ni; i++) for (let j = 0; j < nd; j++) {
+        if (!has(i, j)) continue;
+        const j0 = j;
+        while (has(i, j + 1)) j++;
+        svg("rect", { x: f.x(j0 + 0.5).toFixed(2), y: (f.y(ISSUE_AGES[0] + i + 0.5) - 0.3).toFixed(2),
+                      width: (cw * (j - j0 + 1)).toFixed(2), height: (ch + 0.6).toFixed(2) }, clip);
+      }
+      const cells = svg("g", { "clip-path": `url(#${plot.id}-cells)` }, f.marks);
+      for (const layer of c.layers) svg("path", { d: ringsPath(layer.rings, px, py), fill: layer.colour, "fill-rule": "evenodd" }, cells);
+      for (const line of c.lines) svg("path", { class: "iso", d: ringsPath(line.rings, px, py) }, cells);
+      if (r.issueAge >= ISSUE_AGES[0] && r.issueAge <= ISSUE_AGES[1]) {
+        svg("line", { class: "age-bar", x1: f.x(0.5), x2: f.x(nd + 0.5), y1: f.y(r.issueAge), y2: f.y(r.issueAge) }, f.marks);
+      }
+      // a label per line, where the line is in a cell with a ratio, clear of the frame and far from the labels before it
+      const placed = [], middle = [(f.x(0.5) + f.x(nd + 0.5)) / 2, (f.m.t + f.h - f.m.b) / 2];
+      for (const line of c.lines) {
+        let best = null, score = -Infinity;
+        for (const ring of line.rings) for (const [gx, gy] of ring) {
+          const x = px(gx), y = py(gy);
+          if (!has(Math.round(gy) - 1, Math.round(gx) - 1)) continue;
+          if (x < f.m.l + 20 || x > f.x(nd + 0.5) - 20 || y < f.m.t + 10 || y > f.h - f.m.b - 10) continue;
+          const apart = Math.min(...placed.map(([qx, qy]) => Math.hypot((x - qx) / 1.6, y - qy)), 200);
+          const sc = apart - 0.1 * Math.hypot(x - middle[0], y - middle[1]);
+          if (apart >= 22 && sc > score) { best = [x, y]; score = sc; }
+        }
+        if (!best) continue;
+        placed.push(best);
+        svg("text", { class: "iso-label", x: best[0].toFixed(1), y: best[1].toFixed(1), "text-anchor": "middle", "dominant-baseline": "central" }, f.marks)
+          .textContent = s.format(line.t);
+      }
+
+      // the colour bar: the bands from the lowest to the highest, with the values at their edges
+      {
+        const top = f.m.t, bottom = f.h - f.m.b, y = (t) => bottom - ((t - s.first) / (s.width * s.n)) * (bottom - top);
+        for (let k = 0; k < s.n; k++) {
+          svg("rect", { x: 4, width: 12, y: y(s.first + (k + 1) * s.width).toFixed(2), height: ((bottom - top) / s.n + 0.4).toFixed(2), fill: s.colour(k) }, bar);
+        }
+        svg("rect", { class: "edge", x: 4, width: 12, y: top, height: bottom - top }, bar);
+        s.ticks.forEach((t, i) => {
+          const end = i === 0 ? (s.open[0] ? "≤" : "") : i === s.ticks.length - 1 && s.open[1] ? "≥" : "";
+          svg("text", { x: 20, y: y(t), "dominant-baseline": "middle" }, bar).textContent = end + s.tick(t);
+        });
+      }
+
+      // the readout: the cell under the pointer, or the one the arrow keys moved to
+      let ci = Math.max(0, Math.min(ni - 1, r.issueAge - ISSUE_AGES[0])), cj = 0;
+      function at(i, j) {
+        ci = i; cj = j;
+        const v = r.ratio[i][j], issueAge = ISSUE_AGES[0] + i;
+        f.top.replaceChildren();
+        for (const cls of ["cell-outline outer", "cell-outline"]) {
+          svg("rect", { class: cls, x: f.x(j + 0.5), y: f.y(issueAge + 0.5), width: cw, height: ch }, f.top);
+        }
+        tip.replaceChildren();
+        html("div", "tip-head", `Issue age ${issueAge} · duration ${j + 1} · attained age ${issueAge + j}`, tip);
+        tipRow(tip, null, times(v), Number.isFinite(v) ? "table B's rate over table A's" : "no rate in one of the tables");
+        if (plot.log && v > 0 && Number.isFinite(v)) tipRow(tip, null, minus(Math.log(v).toFixed(2)), "its logarithm");
+        placeTip(tip, f, f.x(j + 1), f.y(issueAge));
+      }
+      function clear() { f.top.replaceChildren(); tip.hidden = true; }
+      el.onpointermove = (e) => {
+        const box = el.getBoundingClientRect();
+        const j = Math.floor((e.clientX - box.left - f.x(0.5)) / cw), i = Math.floor((f.y(ISSUE_AGES[0] - 0.5) - (e.clientY - box.top)) / ch);
+        if (i < 0 || i >= ni || j < 0 || j >= nd) return clear();
+        at(i, j);
+      };
+      el.onpointerleave = clear;
+      el.onfocus = () => { if (el.matches(":focus-visible")) at(ci, cj); };
+      el.onblur = clear;
+      el.onkeydown = (e) => {
+        const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        at(Math.max(0, Math.min(ni - 1, ci + d[0])), Math.max(0, Math.min(nd - 1, cj + d[1])));
+      };
+    }
+
+    function drawTable(r) {
+      const t = $("table");
+      t.replaceChildren();
+      const head = html("tr", null, null, html("thead", null, null, t));
+      for (const h of ["Duration", "Attained age", "Table A", "Table B", "B over A"]) html("th", null, h, head).scope = "col";
+      const body = html("tbody", null, null, t);
+      const n = Math.max(r.rates.a.length, r.rates.b.length);
+      for (let i = 0; i < n; i++) {
+        const tr = html("tr", null, null, body), a = r.rates.a[i], b = r.rates.b[i];
+        html("td", null, String(i + 1), tr);
+        html("td", null, String(r.issueAge + i), tr);
+        html("td", null, rate(a), tr);
+        html("td", null, rate(b), tr);
+        html("td", null, times(b / a), tr);
+      }
+    }
+
+    let last;
+    function draw() {
+      drawRates(last, "rates-linear", false);
+      drawRates(last, "rates-log", true);
+      drawLife(last);
+      for (const plot of CONTOURS) drawContour(last, plot);
+    }
+    function update() {
+      $("age-out").textContent = age.value;
+      last = compute();
+      const names = [A, B].map((s) => ({ ...s, name: `Table ${s.letter}: ${data.names[s.index]}` }));
+      legend($("legend-rates"), names);
+      // the life expectancy's keys are its markers
+      $("legend-life").replaceChildren();
+      for (const s of names) {
+        const li = html("li", null, null, $("legend-life"));
+        const key = svg("svg", { class: "key", viewBox: "0 0 18 8", "aria-hidden": "true" }, li);
+        svg("circle", { class: "point", cx: 9, cy: 4, r: 3 }, key).style.stroke = s.color;
+        li.appendChild(document.createTextNode(s.name));
+      }
+      $("ratio-names").textContent = `${data.names[B.index]} over ${data.names[A.index]}. The grey bar is the issue age selected above.`;
+      $("ratio-note").textContent = !last.durations ? "" :
+        "The lines are levels of the ratio, and of its natural logarithm in the second plot: 0 where the rates are equal, " +
+        "0.69 where table B's is twice table A's. A place without a colour: one of the tables has no rate there.";
+      $("rates-title").textContent = "Mortality rates from issue age " + last.issueAge;
+      $("table-title").textContent = "Rates from issue age " + last.issueAge;
+      draw();
+      drawTable(last);
+    }
+
+    for (const s of [A, B]) {
+      describe(s);
+      s.input.addEventListener("focus", () => s.input.select());
+      s.input.addEventListener("change", () => {
+        const i = resolve(s.input.value);
+        if (i < 0) {
+          s.info.className = "error";
+          s.info.textContent = `This page has no table with that name or ID. Table ${s.letter} is still ${data.names[s.index]}.`;
+          return;
+        }
+        s.index = i;
+        describe(s);
+        update();
+        saveState();
+      });
+      s.check.addEventListener("change", () => { update(); saveState(); });
+    }
+    age.addEventListener("input", () => { update(); saveState(); });
+    new ResizeObserver(() => { if (last) draw(); }).observe($("life").parentNode);
+
+    update();
+    $("timing").textContent = timeOf(() => ex.compare(A.check.checked ? 1 : 0, B.check.checked ? 1 : 0, Number(age.value))).toFixed(3) + " ms";
+    document.documentElement.dataset.ready = "1";
+  }
+})();
+</script>
+</body>
+</html>

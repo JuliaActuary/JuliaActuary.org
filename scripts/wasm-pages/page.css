@@ -1,0 +1,175 @@
+/* The compiled tools' common style: scripts/wasm-pages/page.jl puts it in each tool's page. */
+  :root {
+    color-scheme: light;
+    --plane: #f9f9f9;
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11, 11, 11, 0.10);
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
+    --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --plane: #0b0b0b;
+      --surface-1: #191919;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255, 255, 255, 0.10);
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --series-4: #d28e05;
+      --series-5: #e24d8b;
+      --series-6: #0aac23;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--plane);
+    color: var(--text-primary);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 16px 56px;
+    display: grid;
+    gap: 20px;
+  }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 0 0 8px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0; }
+  p { margin: 0; max-width: 70ch; }
+  a { color: inherit; }
+  .muted { color: var(--text-secondary); }
+
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; }
+  @media (max-width: 640px) { .controls { grid-template-columns: minmax(0, 1fr); } }
+  .control { display: grid; gap: 4px; }
+  .control-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .control label { font-weight: 500; }
+  .control output { font-variant-numeric: tabular-nums; }
+  .control small { color: var(--text-secondary); font-size: 12px; }
+  input[type="range"] { width: 100%; margin: 0; accent-color: var(--series-1); }
+  .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  button {
+    font: inherit;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid var(--axis);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--plane); }
+  :focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+
+  .stat { display: grid; gap: 2px; }
+  .stat-label { color: var(--text-secondary); }
+  .stat-value { font-size: 48px; line-height: 1.1; font-weight: 600; }
+
+  .chart { position: relative; min-width: 0; }
+  .chart svg { display: block; width: 100%; outline-offset: 4px; }
+  .chart text { font-size: 12px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .chart text.note { fill: var(--text-primary); }
+  .grid { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--axis); stroke-width: 1; }
+  .crosshair { stroke: var(--axis); stroke-width: 1; }
+  .marker { stroke: var(--text-secondary); stroke-width: 1; }
+  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .area { stroke: none; fill-opacity: 0.1; }
+  .dot { stroke: var(--surface-1); stroke-width: 2; }
+
+  .tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    display: grid;
+    gap: 2px;
+  }
+  .tip[hidden] { display: none; }
+  .tip-head { color: var(--text-secondary); margin-bottom: 2px; }
+  .tip-row { display: grid; grid-template-columns: 18px auto 1fr; align-items: center; gap: 6px; }
+  .tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .tip-row span { color: var(--text-secondary); }
+
+  .key { width: 18px; height: 8px; display: block; flex: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); list-style: none; margin: 0; padding: 0; }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  caption { text-align: left; color: var(--text-secondary); padding-bottom: 6px; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th { font-weight: 500; color: var(--text-secondary); }
+  tbody th { text-align: left; color: var(--text-primary); font-weight: 400; }
+  tbody th span { display: inline-flex; align-items: center; gap: 6px; }
+  thead th:first-child { text-align: left; }
+
+  .error { color: var(--critical); font-weight: 500; }
+  footer { color: var(--text-secondary); font-size: 13px; display: grid; gap: 6px; }
+  code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 0.92em; }
+
+  /* a card's title with a note at its right, on the title's line; under it where there is no room */
+  .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+  .card-head p { font-size: 13px; max-width: none; flex: 1 1 24em; }
+  /* two cards side by side on a wide page, with their plots on one line */
+  .row { display: grid; gap: 20px; min-width: 0; }
+  @media (min-width: 1100px) {
+    .row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .row > .card { grid-template-rows: auto auto 1fr; }
+    .row > .card > :last-child { align-self: end; }
+  }
+
+  /* in a frame of a post of the site (charts.js, HOST): the post has the title, the margins, the background and the text about how the tool works */
+  .embedded body { background: transparent; }
+  .embedded .page { max-width: none; padding: 2px; }
+  .embedded .page > header, .embedded .page > footer { display: none; }

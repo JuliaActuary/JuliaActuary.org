@@ -1,0 +1,10 @@
+[deps]
+Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+WasmBuilder = "c3e9a8f2-6b1d-4f7a-8e25-1a9d3b7c4e60"
+WasmCodegen = "5b0f1d7e-3c2a-4e8b-9a61-7d2f4c8e1a93"
+
+[sources]
+WasmBuilder = {rev = "main", url = "https://github.com/gbaraldi/WasmBuilder.jl"}
+WasmCodegen = {rev = "main", url = "https://github.com/JuliaWASM/WasmCodegen.jl"}

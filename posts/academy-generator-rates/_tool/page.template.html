@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAA interest rate scenario generator</title>
+<style>
+/*__SHARED_CSS__*/
+  .page { max-width: 1480px; }
+  .band { stroke: none; fill: var(--series-1); }
+  .band.outer { fill-opacity: 0.13; }
+  .band.inner { fill-opacity: 0.22; }
+  .path { fill: none; stroke: var(--text-secondary); stroke-width: 1; stroke-opacity: 0.3; stroke-linejoin: round; }
+  .bar { fill: var(--series-1); }
+  .bar-outline { fill: none; stroke: var(--text-primary); stroke-width: 1.5; }
+  .chart text.panel-title { fill: var(--text-primary); font-weight: 500; }
+  .swatch { width: 18px; height: 10px; display: block; flex: none; border-radius: 2px; background: var(--series-1); }
+  #summary th:first-child, #summary td:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>AAA interest rate scenario generator</h1>
+    <p>The sensitivity of the American Academy of Actuaries'
+      <a href="https://www.actuary.org/content/economic-scenario-generators">economic scenario generator</a> to two
+      of its parameters: 30 years of monthly Treasury curves from the curve of 12/31/2020, of which the plots have
+      the 20-year rate.</p>
+  </header>
+
+  <p id="status" class="error" role="alert" hidden></p>
+
+  <div id="app" hidden style="display: grid; gap: 20px;">
+    <section class="card" aria-label="Parameters">
+      <div class="controls">
+        <div class="control">
+          <div class="control-head"><label for="tau">Long term mean reversion point</label><output id="tau-out" for="tau"></output></div>
+          <input id="tau" type="range" min="0" max="0.1" step="0.005">
+          <small>τ₁: the level that the long rate is pulled to. The Academy's is 3.5%.</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="vol">Process volatility</label><output id="vol-out" for="vol"></output></div>
+          <input id="vol" type="range" min="0.05" max="0.3" step="0.005">
+          <small>σ₃: the volatility of the long rate's own volatility. The Academy's is 0.11489.</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="n">Number of scenarios</label><output id="n-out" for="n"></output></div>
+          <input id="n" type="range" min="50" max="2000" step="50">
+          <small id="timing">&nbsp;</small>
+        </div>
+        <div class="actions">
+          <button id="reseed" type="button">New random numbers</button>
+          <button id="reset" type="button">Reset the parameters</button>
+          <span class="muted" style="font-size: 12px;">A change of a parameter keeps the random numbers, so the plots show the parameter's effect.</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="row">
+      <section class="card">
+        <div class="card-head">
+          <h2>The 20-year rate by month</h2>
+          <p class="muted" id="paths-note"></p>
+        </div>
+        <ul class="legend" id="paths-legend"></ul>
+        <div class="chart">
+          <svg id="paths" tabindex="0" role="img"></svg>
+          <div class="tip" id="paths-tip" hidden></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Each scenario's 20-year rate</h2>
+          <p class="muted">The scenarios by the mean of their 360 monthly rates, and by the mean of the lowest 30%
+            (CTE70) and the lowest 2% (CTE98) of them.</p>
+        </div>
+        <p class="muted" id="hist-note" style="font-size: 12px; max-width: none;"></p>
+        <div class="chart">
+          <svg id="hist" tabindex="0" role="img"></svg>
+          <div class="tip" id="hist-tip" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>The 20-year rate at the end of a year</h2>
+        <p class="muted">Across the scenarios: the mean, and the rate that the given share of them is under.</p>
+      </div>
+      <div class="table-wrap"><table id="summary"></table></div>
+    </section>
+  </div>
+
+  <footer>
+    <p>The calculation is the Julia code of the Pluto notebook <code>AAA_ESG.jl</code>, compiled to __SIZE__ KB of
+      WebAssembly (__FUNCS__ functions) by WasmCodegen.jl. It runs in this page: there is no server and no Julia
+      runtime. 200 scenarios take __NATIVE__ ms in native Julia on the machine that built the page.</p>
+    <p>The Academy's disclaimer applies: From time to time, the American Academy of Actuaries makes available
+      through its website or other means various scenarios and tools. The Academy takes reasonable steps to develop
+      such scenarios and tools consistent with accepted actuarial principles and practices. However, the Academy
+      does not warranty these scenarios and tools as fit for use in any respect, and no warranty should be assumed
+      or implied by any individual. Actuaries, insurers, regulators and other parties use the Academy's scenarios
+      and tools at their own risk. The Academy disclaims all responsibility for any party's use or misuse of its
+      scenarios or tools and for any work product generated through use or misuse of the scenarios and tools.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+/*__SHARED_JS__*/
+
+  // ---------- this page ----------
+  const ex = loadModule("__WASM_BASE64__");
+  if (!ex) return;
+  $("app").hidden = false;
+
+  const MONTHS = 360, BIN = 0.0025, BINS = 80;      // model.jl's MONTHS and BINS
+  const SHOWN = 40;                                  // the scenarios drawn as lines
+  const QUANTILES = ["5%", "25%", "Median", "75%", "95%"];     // model.jl's QUANTILES
+  const STATS = [
+    { name: "Mean", what: "Mean of the 360 months" },
+    { name: "CTE70", what: "CTE70: mean of the lowest 30% of months" },
+    { name: "CTE98", what: "CTE98: mean of the lowest 2% of months" },
+  ];
+  const ACADEMY = { tau: 0.035, vol: 0.11489 };      // the notebook's defaults
+  const MEDIAN = { name: "Median", color: "var(--series-1)" };
+  const MEAN = { name: "Mean", color: "var(--series-2)", dash: true };
+  const HEIGHT = 360;
+  const pct = (v, d = 2) => (100 * v).toFixed(d) + "%";
+  const count = (n) => n.toLocaleString("en");
+
+  // ---------- the state: the two parameters, the number of scenarios and the random numbers' seed ----------
+  const params = readHash();
+  const number = (key, lo, hi, or) => {
+    const v = params.has(key) ? Number(params.get(key)) : NaN;
+    return Number.isFinite(v) && v >= lo && v <= hi ? v : or;
+  };
+  const state = {
+    tau: number("tau", 0, 0.1, ACADEMY.tau),
+    vol: number("vol", 0.05, 0.3, ACADEMY.vol),
+    n: Math.round(number("n", 1, 2000, 200)),
+    seed: Math.round(number("seed", 0, 1e15, 2020)),
+  };
+  const inputs = { tau: $("tau"), vol: $("vol"), n: $("n") };
+  // a slider has the value of its scale nearest to the state's: the Academy's volatility is between two
+  function showState() {
+    for (const k in inputs) inputs[k].value = state[k];
+    $("tau-out").textContent = pct(state.tau, 1);
+    $("vol-out").textContent = String(state.vol);
+    $("n-out").textContent = count(state.n);
+  }
+
+  // ---------- the module's results, read after a run ----------
+  let R = null;
+  function simulate() {
+    const t0 = performance.now();
+    const n = ex.simulate(state.n, state.tau, state.vol, BigInt(state.seed));
+    const ms = performance.now() - t0;
+    const months = Array.from({ length: MONTHS }, (_, m) => m + 1);
+    R = {
+      n,
+      bands: QUANTILES.map((_, j) => months.map((m) => ex.band(j + 1, m))),
+      mean: months.map((m) => ex.mean_rate(m)),
+      paths: Array.from({ length: Math.min(n, SHOWN) }, (_, i) => months.map((m) => ex.long_rate(i + 1, m))),
+      counts: STATS.map((_, k) => Array.from({ length: BINS }, (_, b) => ex.bin_count(k + 1, b + 1))),
+    };
+    $("timing").textContent = `${count(n)} scenarios of 360 months took ${ms.toFixed(ms < 10 ? 1 : 0)} ms here.`;
+  }
+
+  /**
+   * The top of the rate axis, the same for both plots: the first of 5%, 10%, 15% and 20% that the 95%
+   * line and the histograms' bars are under. So it changes at a few values of a parameter only, and
+   * between them the plots move on a fixed axis.
+   */
+  function axisTop() {
+    const band = Math.max(...R.bands[4]);
+    const bin = Math.max(...R.counts.map((c) => (c.findLastIndex((v) => v > 0) + 1) * BIN));
+    return [0.05, 0.1, 0.15].find((top) => Math.max(band, bin) <= top + 1e-9) ?? 0.2;
+  }
+  const rateAxis = (top) => ({ range: [0, top], ticks: ticks(0, top, top > 0.05 ? 0.025 : 0.01), format: (t) => pct(t, 1) });
+  const LEFT = 68;      // room for the rate axis's labels and its title
+
+  // ---------- the rate by month: the scenarios' quantiles, their mean, and some of them ----------
+  function swatchKey(opacity, parent) {
+    html("i", "swatch", null, parent).style.opacity = opacity;
+  }
+  function drawPaths() {
+    const el = $("paths");
+    const f = frame(el, HEIGHT, {
+      x: { range: [0, 30], ticks: [0, 5, 10, 15, 20, 25, 30], format: String },
+      y: rateAxis(axisTop()), xTitle: "Year", yTitle: "20-year rate", left: LEFT,
+    });
+    const xs = R.mean.map((_, m) => f.x((m + 1) / 12));
+    const line = (v) => linePath(v.map((r, m) => [xs[m], f.y(r)]));
+    const area = (hi, lo) => line(hi) + "L" + lo.map((r, m) => `${xs[m].toFixed(2)},${f.y(r).toFixed(2)}`).reverse().join("L") + "Z";
+    svg("path", { class: "band outer", d: area(R.bands[4], R.bands[0]) }, f.marks);
+    svg("path", { class: "band inner", d: area(R.bands[3], R.bands[1]) }, f.marks);
+    for (const p of R.paths) svg("path", { class: "path", d: line(p) }, f.marks);
+    svg("path", { class: "line", d: line(R.mean), "stroke-dasharray": "5 4" }, f.marks).style.stroke = MEAN.color;
+    svg("path", { class: "line", d: line(R.bands[2]) }, f.marks).style.stroke = MEDIAN.color;
+
+    const last = MONTHS - 1;
+    el.setAttribute("aria-label", `The 20-year rate by month over 30 years, across ${count(R.n)} scenarios. ` +
+      `At the end, the median is ${pct(R.bands[2][last])}, the mean ${pct(R.mean[last])}, and 90% of the scenarios are ` +
+      `from ${pct(R.bands[0][last])} to ${pct(R.bands[4][last])}. The left and right arrow keys read the values by month.`);
+    hover(el, $("paths-tip"), f, xs, (m, layer, tip) => {
+      html("div", "tip-head", `Month ${m + 1} (year ${Math.floor(m / 12) + 1})`, tip);
+      const rows = [[null, R.bands[4][m], "95% of scenarios are under"], [null, R.bands[3][m], "75%"],
+                    [MEDIAN, R.bands[2][m], "median"], [null, R.bands[1][m], "25%"], [null, R.bands[0][m], "5%"],
+                    [MEAN, R.mean[m], "mean"]];
+      for (const [series, v, name] of rows) {
+        tipRow(tip, series, pct(v), name);
+        if (series) svg("circle", { class: "dot", cx: xs[m], cy: f.y(v), r: 4 }, layer).style.fill = series.color;
+      }
+      return f.y(R.bands[2][m]);
+    }, last);
+  }
+  function drawPathsLegend() {
+    const el = $("paths-legend");
+    legend(el, [MEDIAN, MEAN]);
+    for (const [opacity, name] of [[0.35, "Middle 50% of the scenarios"], [0.13, "Middle 90%"]]) {
+      const li = html("li", null, null, el);
+      swatchKey(opacity, li);
+      li.appendChild(document.createTextNode(name));
+    }
+    const li = html("li", null, null, el);
+    const k = svg("svg", { class: "key", viewBox: "0 0 18 8", "aria-hidden": "true" }, li);
+    svg("line", { class: "path", x1: 1, x2: 17, y1: 4, y2: 4, style: "stroke-opacity: 0.7" }, k);
+    li.appendChild(document.createTextNode(R.n > SHOWN ? `The first ${SHOWN} scenarios` : "Each scenario"));
+  }
+
+  // ---------- the histograms: a panel per statistic, on the rate axis of the plot beside them ----------
+  let histAt = null;      // the bar of the readout: [statistic, bin]
+  function drawHist() {
+    const el = $("hist"), tip = $("hist-tip"), top = axisTop();
+    const f = frame(el, HEIGHT, {
+      x: { range: [0, 3], ticks: [], format: String },
+      y: rateAxis(top), xTitle: "Share of the scenarios in each 0.25% of rate", yTitle: "20-year rate", left: LEFT,
+    });
+    const shown = Math.round(top / BIN);
+    const panel = (f.w - f.m.l - f.m.r) / STATS.length;
+    const x0 = (k) => f.m.l + k * panel + (k ? 10 : 0), length = (k) => panel - 14 - (k ? 10 : 0);
+    const wide = (k, c) => (c / R.n / scales[k]) * length(k);
+    const yOf = (b) => f.y((b + 1) * BIN), tall = (f.y(0) - f.y(BIN));
+    // a panel has its own scale: the bins of the CTE98 have several times the share of the mean's
+    const scales = R.counts.map((c) => {
+      const most = Math.max(...c) / R.n, step = niceStep(most || 1, 2);
+      return Math.ceil(most / step - 1e-9) * step;
+    });
+    STATS.forEach((s, k) => {
+      if (k) svg("line", { class: "baseline", x1: x0(k), x2: x0(k), y1: f.m.t, y2: f.h - f.m.b }, el);
+      svg("text", { class: "panel-title", x: x0(k) + 2, y: 12 }, el).textContent = s.name;
+      svg("line", { class: "baseline", x1: x0(k) + length(k), x2: x0(k) + length(k), y1: f.h - f.m.b, y2: f.h - f.m.b + 4 }, el);
+      svg("text", { x: x0(k) + length(k), y: f.h - f.m.b + 18, "text-anchor": "middle" }, el).textContent = pct(scales[k], 0);
+      R.counts[k].slice(0, shown).forEach((c, b) => {
+        if (!c) return;
+        svg("rect", { class: "bar", x: x0(k), y: yOf(b) + 0.5, width: Math.max(1, wide(k, c)),
+                      height: Math.max(1, tall - 1), rx: 1 }, f.marks);
+      });
+    });
+
+    const past = R.counts.map((c) => R.n - c.reduce((a, b) => a + b, 0));
+    const bins = R.counts.map((c, k) => `${STATS[k].name}: most in ${pct(c.indexOf(Math.max(...c)) * BIN)} to ${pct((c.indexOf(Math.max(...c)) + 1) * BIN)}`);
+    el.setAttribute("aria-label", `Histograms of ${count(R.n)} scenarios by three statistics of their 20-year rate. ` +
+      bins.join("; ") + ". The arrow keys read the bars.");
+    $("hist-note").textContent = "A panel has its own scale for the bars' length." +
+      (past[0] ? ` ${count(past[0])} of the ${count(R.n)} scenarios have a mean past 20% and are in no bar.` : "");
+
+    // the readout: the bar under the pointer, or the one the arrow keys move to
+    function at(k, b) {
+      histAt = [k, b];
+      f.top.replaceChildren();
+      const c = R.counts[k][b];
+      svg("rect", { class: "bar-outline", x: x0(k), y: yOf(b), rx: 1, height: tall,
+                    width: Math.max(3, wide(k, c)) }, f.top);
+      tip.replaceChildren();
+      html("div", "tip-head", STATS[k].what, tip);
+      html("div", null, `${pct(b * BIN)} to ${pct((b + 1) * BIN)}`, tip);
+      html("div", null, `${count(c)} ${c === 1 ? "scenario" : "scenarios"} (${pct(c / R.n, 1)})`, tip);
+      // beside the bar: past its end, or before its start, or over it where neither has room
+      tip.hidden = false;
+      const tw = tip.offsetWidth, th = tip.offsetHeight, end = x0(k) + Math.max(3, wide(k, c)) + 10;
+      const beside = end + tw <= f.w ? end : x0(k) - 10 - tw >= 0 ? x0(k) - 10 - tw : null;
+      const y = beside === null ? yOf(b) - th - 8 : yOf(b) + tall / 2 - th / 2;
+      tip.style.transform = `translate(${beside ?? Math.max(0, Math.min(f.w - tw, x0(k)))}px, ${Math.max(0, Math.min(f.h - th, y))}px)`;
+    }
+    function clear() { f.top.replaceChildren(); tip.hidden = true; }
+    const clamp = (v, hi) => Math.max(0, Math.min(hi, v));
+    el.onpointermove = (e) => {
+      const box = el.getBoundingClientRect(), px = e.clientX - box.left, py = e.clientY - box.top;
+      if (px < f.m.l || py < f.m.t || py > f.h - f.m.b) return clear();
+      at(clamp(Math.floor((px - f.m.l) / panel), STATS.length - 1), clamp(Math.floor((f.y(0) - py) / tall), shown - 1));
+    };
+    el.onpointerleave = clear;
+    const start = () => (histAt && histAt[1] < shown ? histAt : [0, R.counts[0].indexOf(Math.max(...R.counts[0]))]);
+    el.onfocus = () => { if (el.matches(":focus-visible")) at(...start()); };
+    el.onblur = clear;
+    el.onkeydown = (e) => {
+      const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!move) return;
+      e.preventDefault();
+      const [k, b] = start();
+      at(clamp(k + move[0], STATS.length - 1), clamp(b + move[1], shown - 1));
+    };
+    clear();
+  }
+
+  // ---------- the table: the plot's values at the end of some years ----------
+  function drawTable() {
+    const table = $("summary");
+    table.replaceChildren();
+    const head = html("tr", null, null, html("thead", null, null, table));
+    for (const name of ["Year", "5%", "25%", "Median", "75%", "95%", "Mean"]) html("th", null, name, head).scope = "col";
+    const body = html("tbody", null, null, table);
+    for (const year of [1, 5, 10, 15, 20, 25, 30]) {
+      const tr = html("tr", null, null, body), m = 12 * year - 1;
+      html("th", null, String(year), tr).scope = "row";
+      for (const band of R.bands) html("td", null, pct(band[m]), tr);
+      html("td", null, pct(R.mean[m]), tr);
+    }
+  }
+
+  function draw() {
+    drawPaths();
+    drawHist();
+  }
+  function update() {
+    simulate();
+    $("paths-note").textContent = `${count(R.n)} scenarios from a 20-year rate of ${pct(R.mean[0])}: the range that the middle ` +
+      `50% and 90% of them are in, with their median and mean.`;
+    drawPathsLegend();
+    draw();
+    drawTable();
+  }
+
+  // a slider's move runs the scenarios again, once a frame at most
+  let waiting = false;
+  function changed() {
+    showState();
+    writeHash(state);
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; update(); });
+  }
+  for (const k in inputs) inputs[k].addEventListener("input", () => { state[k] = Number(inputs[k].value); changed(); });
+  $("reseed").addEventListener("click", () => { state.seed = Math.floor(Math.random() * 1e9); changed(); });
+  $("reset").addEventListener("click", () => { Object.assign(state, ACADEMY); changed(); });
+
+  showState();
+  update();
+  document.documentElement.dataset.ready = "1";
+  new ResizeObserver(() => draw()).observe($("paths").parentNode);
+})();
+</script>
+</body>
+</html>

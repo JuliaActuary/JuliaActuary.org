@@ -24,3 +24,8 @@ _freeze/
 /_freeze/posts/*
 !/_freeze/posts/2026-fall-releases/
 /posts/2026-fall-releases/benchmarks/smoke/*.tsv
+
+# The compiled tools pin their compiler (unregistered) in a manifest; their builds are not kept.
+!/posts/*/_tool/Manifest.toml
+/posts/*/_tool/*.wasm
+/posts/*/_tool/stats.txt

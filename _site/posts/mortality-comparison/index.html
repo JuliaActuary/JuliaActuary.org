@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="quarto-1.9.16" name="generator"/>
 <meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
-<meta content="JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows." name="description"/>
+<meta content="Compare the rates, the life expectancy and the rate ratios of any two mortality tables, in your browser." name="description"/>
 <title>Interactive Mortality Comparison Tool – JuliaActuary</title>
 <style>
 code{white-space: pre-wrap;}
@@ -182,7 +182,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1 class="title">Interactive Mortality Comparison Tool</h1>
 <div>
 <div class="description">
-          JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows.
+          Compare the rates, the life expectancy and the rate ratios of any two mortality tables, in your browser.
         </div>
 </div>
 <div class="quarto-categories">
@@ -197,24 +197,69 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- sidebar -->
 <!-- margin-sidebar -->
 <!-- main -->
-<main class="content quarto-banner-title-block" id="quarto-document-content">
-<p>Scroll down below the sample video to see how to run it.</p>
-<p><img alt="Recording of an interactive comparison of mortality tables and their rates by age." class="img-fluid" decoding="async" height="1259" loading="eager" src="demo.gif" width="1216"/></p>
-<p>The recording above shows a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook visualizing the difference between different mortality tables.</p>
-<p>The linked notebook pins MortalityTables 2.6. For MortalityTables 3, see the <a href="../../packages.html#mortalitytables.jl">current table API</a> and <a href="https://github.com/JuliaActuary/MortalityTables.jl/blob/v3.0.0/NEWS.md">release notes</a>, including the renamed fractional-age assumptions.</p>
-<section class="level2" id="instructions-to-run">
-<h2 class="anchored" data-anchor-id="instructions-to-run">Instructions to Run</h2>
-<p>Because JuliaActuary doesn’t have an active server to run this on, you have to run it locally.</p>
+<main class="content quarto-banner-title-block page-columns page-full" id="quarto-document-content">
+<p>Pick two tables of <a href="../../packages.html#mortalitytables.jl">MortalityTables.jl</a> and an issue age. The tool plots the rates from that issue age, the life expectancy at each issue age, and the ratio of the two tables’ rates by issue age and duration. It runs in your browser, with nothing to install. The address of this page keeps your choices, so a link to it shows the same comparison.</p>
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+<div class="column-screen-inset">
+<iframe id="mortality-tool" src="tool.html" style="width: 100%; height: 1500px; border: 0; display: block;" title="Mortality table comparison tool"></iframe>
+</div>
+<p>The tool is also <a href="tool.html" target="_blank">a page of its own</a>, which follows your system’s light or dark setting.</p>
+<section class="level2" id="how-it-works">
+<h2 class="anchored" data-anchor-id="how-it-works">How it works</h2>
+<p>The calculation is Julia code: the cells of the reference notebook below, with MortalityTables.jl’s life expectancy, compiled to WebAssembly by <a href="https://github.com/JuliaWASM/WasmCodegen.jl">WasmCodegen.jl</a>. There is no server and no Julia runtime behind the page. The page carries the rates of the tables that the package reads and gives the compiled code the two that you compare. A table’s mort.SOA.org ID works in place of its name, for the tables in the page.</p>
+<p>The tool is built with MortalityTables 3. For that version, see the <a href="../../packages.html#mortalitytables.jl">current table API</a> and the <a href="https://github.com/JuliaActuary/MortalityTables.jl/blob/v3.0.0/NEWS.md">release notes</a>, including the renamed fractional-age assumptions.</p>
+</section>
+<section class="level2" id="the-reference-notebook">
+<h2 class="anchored" data-anchor-id="the-reference-notebook">The reference notebook</h2>
+<p>The tool comes from a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook, which has the same comparison with all of its code to read and change:</p>
+<ul>
+<li>Download <a href="https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/MortalityTableComparison.jl">MortalityTableComparison.jl</a> (save the link’s target as a file).</li>
+<li><a href="https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/MortalityTableComparison.jl">View it on GitHub</a>.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout" class="callout-header d-flex align-content-center collapsed" data-bs-target=".callout-1-contents" data-bs-toggle="collapse">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>How the tool on this page differs from the notebook
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div class="callout-1-contents callout-collapse collapse" id="callout-1">
+<div class="callout-body-container callout-body">
+<p>Both run the same comparison. They differ in where the code runs and in what you can change.</p>
+<p><strong>The tool on this page</strong> is the notebook’s calculation, compiled ahead of time to WebAssembly and put in the page.</p>
+<ul>
+<li>It runs in your browser as soon as the page opens, with no Julia to install.</li>
+<li>You can change the inputs, but not the code.</li>
+<li>It has the tables that come with MortalityTables.jl. The notebook can also get any other table of mort.SOA.org by its ID.</li>
+<li>Its plots are drawn by the page, not by a Julia plotting package.</li>
+</ul>
+<p><strong>The notebook</strong> is a Julia file that you run on your own computer with Pluto.</p>
+<ul>
+<li>It needs Julia, and its first run downloads its packages.</li>
+<li>Every cell of code is there to read and to edit, and the results update when you change one.</li>
+<li>It is the place to start if you want to adapt the comparison to your own work.</li>
+</ul>
+</div>
+</div>
+</div>
+<p>The notebook pins MortalityTables 2.6. To run it:</p>
 <ol type="1">
 <li>Open a Julia REPL and copy and paste the following:</li>
 </ol>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a aria-hidden="true" href="#cb1-1" tabindex="-1"></a><span class="co"># install these dependencies</span></span>
-<span id="cb1-2"><a aria-hidden="true" href="#cb1-2" tabindex="-1"></a><span class="im">import</span> <span class="bu">Pkg;</span> Pkg.add("Pluto") </span>
+<span id="cb1-2"><a aria-hidden="true" href="#cb1-2" tabindex="-1"></a><span class="im">import</span> <span class="bu">Pkg;</span> Pkg.add("Pluto")</span>
 <span id="cb1-3"><a aria-hidden="true" href="#cb1-3" tabindex="-1"></a></span>
 <span id="cb1-4"><a aria-hidden="true" href="#cb1-4" tabindex="-1"></a><span class="co"># use and start Pluto</span></span>
 <span id="cb1-5"><a aria-hidden="true" href="#cb1-5" tabindex="-1"></a><span class="im">using</span> <span class="bu">Pluto;</span> Pluto.run()</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 <ol start="2" type="1">
-<li>In the Pluto window that opens, enter this URL into the <code>Open from file:</code> box:</li>
+<li>In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:</li>
 </ol>
 <pre><code>https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/MortalityTableComparison.jl</code></pre>
 </section>

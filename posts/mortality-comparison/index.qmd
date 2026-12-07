@@ -1,32 +1,76 @@
 ---
 title: "Interactive Mortality Comparison Tool"
+description: "Compare the rates, the life expectancy and the rate ratios of any two mortality tables, in your browser."
 categories: [experience-analysis,mortalitytables]
+image: preview.png
+image-alt: "Plots of two mortality tables: rates by duration, life expectancy by issue age, and contours of the ratio of their rates."
+resources:
+  - tool.html
 ---
 
-Scroll down below the sample video to see how to run it.
+Pick two tables of [MortalityTables.jl](/packages.qmd#mortalitytables.jl) and an issue age. The tool plots the rates from that issue age, the life expectancy at each issue age, and the ratio of the two tables' rates by issue age and duration. It runs in your browser, with nothing to install. The address of this page keeps your choices, so a link to it shows the same comparison.
 
-![](demo.gif){fig-alt="Recording of an interactive comparison of mortality tables and their rates by age."}
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
 
-The recording above shows a [Pluto.jl](https://github.com/fonsp/Pluto.jl) notebook visualizing the difference between different mortality tables.
+::: {.column-screen-inset}
+```{=html}
+<iframe id="mortality-tool" src="tool.html" title="Mortality table comparison tool"
+        style="width: 100%; height: 1500px; border: 0; display: block;"></iframe>
+```
+:::
 
-The linked notebook pins MortalityTables 2.6. For MortalityTables 3, see the [current table API](/packages.qmd#mortalitytables.jl) and [release notes](https://github.com/JuliaActuary/MortalityTables.jl/blob/v3.0.0/NEWS.md), including the renamed fractional-age assumptions.
+The tool is also [a page of its own](tool.html){target="_blank"}, which follows your system's light or dark setting.
 
-## Instructions to Run
+## How it works
 
-Because JuliaActuary doesn't have an active server to run this on, you have to run it locally.
+The calculation is Julia code: the cells of the reference notebook below, with MortalityTables.jl's life expectancy, compiled to WebAssembly by [WasmCodegen.jl](https://github.com/JuliaWASM/WasmCodegen.jl). There is no server and no Julia runtime behind the page. The page carries the rates of the tables that the package reads and gives the compiled code the two that you compare. A table's mort.SOA.org ID works in place of its name, for the tables in the page.
+
+The tool is built with MortalityTables 3. For that version, see the [current table API](/packages.qmd#mortalitytables.jl) and the [release notes](https://github.com/JuliaActuary/MortalityTables.jl/blob/v3.0.0/NEWS.md), including the renamed fractional-age assumptions.
+
+## The reference notebook
+
+The tool comes from a [Pluto.jl](https://github.com/fonsp/Pluto.jl) notebook, which has the same comparison with all of its code to read and change:
+
+- Download [MortalityTableComparison.jl](https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/MortalityTableComparison.jl) (save the link's target as a file).
+- [View it on GitHub](https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/MortalityTableComparison.jl).
+
+::: {.callout-note collapse="true"}
+## How the tool on this page differs from the notebook
+
+Both run the same comparison. They differ in where the code runs and in what you can change.
+
+**The tool on this page** is the notebook's calculation, compiled ahead of time to WebAssembly and put in the page.
+
+- It runs in your browser as soon as the page opens, with no Julia to install.
+- You can change the inputs, but not the code.
+- It has the tables that come with MortalityTables.jl. The notebook can also get any other table of mort.SOA.org by its ID.
+- Its plots are drawn by the page, not by a Julia plotting package.
+
+**The notebook** is a Julia file that you run on your own computer with Pluto.
+
+- It needs Julia, and its first run downloads its packages.
+- Every cell of code is there to read and to edit, and the results update when you change one.
+- It is the place to start if you want to adapt the comparison to your own work.
+:::
+
+The notebook pins MortalityTables 2.6. To run it:
 
 1.  Open a Julia REPL and copy and paste the following:
 
 ``` julia
 # install these dependencies
-import Pkg; Pkg.add("Pluto") 
+import Pkg; Pkg.add("Pluto")
 
 # use and start Pluto
 using Pluto; Pluto.run()
 ```
 
-2.  In the Pluto window that opens, enter this URL into the `Open from file:` box:
+2.  In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:
 
-```         
+```
 https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/MortalityTableComparison.jl
 ```
