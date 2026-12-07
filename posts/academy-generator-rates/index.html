@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="quarto-1.9.16" name="generator"/>
 <meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
-<meta content="JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows." name="description"/>
+<meta content="Move two parameters of the Academy’s interest rate generator and watch its scenarios of the 20-year rate change, in your browser." name="description"/>
 <title>Interactive AAA Economic Scenario Generator – JuliaActuary</title>
 <style>
 code{white-space: pre-wrap;}
@@ -182,7 +182,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1 class="title">Interactive AAA Economic Scenario Generator</h1>
 <div>
 <div class="description">
-          JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows.
+          Move two parameters of the Academy’s interest rate generator and watch its scenarios of the 20-year rate change, in your browser.
         </div>
 </div>
 <div class="quarto-categories">
@@ -197,17 +197,70 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- sidebar -->
 <!-- margin-sidebar -->
 <!-- main -->
-<main class="content quarto-banner-title-block" id="quarto-document-content">
-<p>Scroll down below the sample video to see how to run it.</p>
-<video autoplay="" loop="" muted="" playsinline="" style=" object-fit: cover; height:50%; width:50%; border:2px solid;">
-<source src="PlutoESG.webm" type="video/webm"/>
-<source src="PlutoESG.mp4" type="video/mp4"/>
-</video>
-<p>The recording above shows a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook manipulating the long-rate mean reversion parameter of the stochastic interest rate process (with the full curve interpolated via a Nelson-Siegel functional form), based on the American Academy of Actuaries’ (AAA) <a href="https://www.actuary.org/content/economic-scenario-generators">Economic Scenario Generator</a> (ESG).</p>
-<p>The linked notebook embeds an older environment with ActuaryUtilities 2.2.3 and Yields 0.5. For the current AAA example, see <a href="../../posts/academy-generator/index.html">Academy generator scenarios and validation</a>. For FinanceModels 7 short-rate simulation, see <a href="../../packages.html#economicscenariogenerators.jl">the package guide</a>.</p>
-<section class="level2" id="instructions-to-run">
-<h2 class="anchored" data-anchor-id="instructions-to-run">Instructions to Run</h2>
-<p>Because JuliaActuary doesn’t have a beefy server to run this on and let anybody run/visualize thousands of stochastic scenarios, for this one you have to run it locally. Assuming that you already have Julia installed but still need to install Pluto notebooks:</p>
+<main class="content quarto-banner-title-block page-columns page-full" id="quarto-document-content">
+<p>This tool runs the stochastic interest rate process of the American Academy of Actuaries’ (AAA) <a href="https://www.actuary.org/content/economic-scenario-generators">Economic Scenario Generator</a> (ESG), with the full curve interpolated via a Nelson-Siegel functional form. Move the long-rate mean reversion point or the process volatility, and the scenarios are generated again as you drag. It runs in your browser, with nothing to install. The address of this page keeps your choices, so a link to it shows the same scenarios.</p>
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+<div class="column-screen-inset">
+<iframe id="esg-tool" src="tool.html" style="width: 100%; height: 1100px; border: 0; display: block;" title="AAA interest rate scenario generator"></iframe>
+</div>
+<p>The tool is also <a href="tool.html" target="_blank">a page of its own</a>, which follows your system’s light or dark setting.</p>
+<section class="level2" id="how-it-works">
+<h2 class="anchored" data-anchor-id="how-it-works">How it works</h2>
+<p>Each scenario is 30 years of monthly Treasury curves, from the curve of 12/31/2020. The plots have the 20-year rate:</p>
+<ul>
+<li><strong>By month</strong>: the range that the middle 50% and 90% of the scenarios are in, their median and mean, and the first 40 scenarios.</li>
+<li><strong>By scenario</strong>: histograms of each scenario’s mean rate over the 360 months, and of the mean of its lowest 30% (CTE70) and lowest 2% (CTE98) of months. These were inspired by the article <a href="https://www.soa.org/globalassets/assets/library/newsletters/financial-reporter/2020/july/fr-2020-iss-07.pdf">Illuminating the Low Interest Peril</a> in the July 2020 Financial Reporter.</li>
+</ul>
+<p>A change of a parameter keeps the random numbers, so what moves in the plots is the parameter’s effect. “New random numbers” draws another set.</p>
+<p>The calculation is Julia code: the cells of the reference notebook below, compiled to WebAssembly by <a href="https://github.com/JuliaWASM/WasmCodegen.jl">WasmCodegen.jl</a>. There is no server and no Julia runtime behind the page.</p>
+<p>For the current AAA example, see <a href="../../posts/academy-generator/index.html">Academy generator scenarios and validation</a>. For FinanceModels 7 short-rate simulation, see <a href="../../packages.html#economicscenariogenerators.jl">the package guide</a>.</p>
+<p>The same disclaimer from the Academy applies:</p>
+<blockquote class="blockquote">
+<p>From time to time, the American Academy of Actuaries makes available through its website or other means various scenarios and tools. The Academy takes reasonable steps to develop such scenarios and tools consistent with accepted actuarial principles and practices. However, the Academy does not warranty these scenarios and tools as fit for use in any respect, and no warranty should be assumed or implied by any individual. Actuaries, insurers, regulators and other parties use the Academy’s scenarios and tools at their own risk. The Academy disclaims all responsibility for any party’s use or misuse of its scenarios or tools and for any work product generated through use or misuse of the scenarios and tools.</p>
+</blockquote>
+</section>
+<section class="level2" id="the-reference-notebook">
+<h2 class="anchored" data-anchor-id="the-reference-notebook">The reference notebook</h2>
+<p>The tool comes from a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook, which has the same model with all of its code to read and change, and every maturity of a scenario’s curves:</p>
+<ul>
+<li>Download <a href="https://raw.githubusercontent.com/JuliaActuary/Learn/master/AAA_ESG.jl">AAA_ESG.jl</a> (save the link’s target as a file).</li>
+<li><a href="https://github.com/JuliaActuary/Learn/blob/master/AAA_ESG.jl">View it on GitHub</a>.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout" class="callout-header d-flex align-content-center collapsed" data-bs-target=".callout-1-contents" data-bs-toggle="collapse">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>How the tool on this page differs from the notebook
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div class="callout-1-contents callout-collapse collapse" id="callout-1">
+<div class="callout-body-container callout-body">
+<p>Both run the same model. They differ in where the code runs and in what you can change.</p>
+<p><strong>The tool on this page</strong> is the notebook’s scenario generator, compiled ahead of time to WebAssembly and put in the page.</p>
+<ul>
+<li>It runs in your browser as soon as the page opens, with no Julia to install.</li>
+<li>You can move the two parameters and the number of scenarios, but you cannot change the code or the other parameters.</li>
+<li>It keeps the 20-year rate of each scenario only, and shows the range of the scenarios with a sample of their paths.</li>
+<li>Its plots are drawn by the page, not by a Julia plotting package.</li>
+</ul>
+<p><strong>The notebook</strong> is a Julia file that you run on your own computer with Pluto.</p>
+<ul>
+<li>It needs Julia, and its first run downloads its packages.</li>
+<li>Every cell of code is there to read and to edit, and the results update when you change one: all of the model’s parameters, the starting curve, and the plots.</li>
+<li>It has every maturity of a scenario’s curves, and it plots every path.</li>
+<li>It is the place to start if you want to adapt the model to your own work.</li>
+</ul>
+</div>
+</div>
+</div>
+<p>The notebook embeds an older environment with ActuaryUtilities 2.2.3 and Yields 0.5. To run it:</p>
 <ol type="1">
 <li>Open a Julia REPL and copy and paste the following:</li>
 </ol>
@@ -217,7 +270,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-4"><a aria-hidden="true" href="#cb1-4" tabindex="-1"></a><span class="co"># use and start Pluto</span></span>
 <span id="cb1-5"><a aria-hidden="true" href="#cb1-5" tabindex="-1"></a><span class="im">using</span> <span class="bu">Pluto;</span> Pluto.run()                        </span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 <ol start="2" type="1">
-<li>In the Pluto window that opens, enter this URL into the <code>Open from file:</code> box:</li>
+<li>In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the <code>Open from file:</code> box:</li>
 </ol>
 <pre><code>https://raw.githubusercontent.com/JuliaActuary/Learn/master/AAA_ESG.jl</code></pre>
 </section>
