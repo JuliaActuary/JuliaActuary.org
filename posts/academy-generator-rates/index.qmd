@@ -1,7 +1,7 @@
 ---
 title: "Interactive AAA Economic Scenario Generator"
 description: "Move two parameters of the Academy's interest rate generator and watch its scenarios of the 20-year rate change, in your browser."
-categories: [modeling,scenario-generator]
+categories: [modeling,scenario-generator,wasm]
 image: preview.png
 image-alt: "A plot of the 20-year rate over 30 years across scenarios, with histograms of each scenario's mean, CTE70 and CTE98."
 resources:

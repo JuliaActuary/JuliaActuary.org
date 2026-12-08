@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cashflow analysis with ActuaryUtilities</title>
+<style>
+/*__SHARED_CSS__*/
+  .page { max-width: 1480px; }
+  h2.section { font-size: 18px; margin-top: 12px; }
+  .stem { stroke: var(--series-1); stroke-width: 1; stroke-opacity: 0.45; }
+  .zero { stroke: var(--text-secondary); stroke-width: 1; }
+  .level { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 4 4; }
+  .ring { fill: none; stroke-width: 2; }
+  /* a table at the side of a plot: at the top of its card, and its long names on two lines */
+  .row > .card > .table-wrap { align-self: start; }
+  .row th { white-space: normal; }
+  .row thead th { vertical-align: bottom; }
+  td.label, th.label { text-align: left; }
+  .control.wide { grid-column: span 2; align-content: center; }
+  @media (max-width: 640px) { .control.wide { grid-column: auto; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Cashflow analysis with ActuaryUtilities</h1>
+    <p>Two examples of cashflow analysis with ActuaryUtilities.jl and FinanceModels.jl: the price, the durations
+      and the convexity of a bond, and the rates of return and the breakeven times of two projects.</p>
+  </header>
+
+  <p id="status" class="error" role="alert" hidden></p>
+
+  <div id="app" hidden style="display: grid; gap: 20px;">
+    <h2 class="section">Example 1: bond metrics</h2>
+
+    <section class="card" aria-label="The bond">
+      <div class="controls">
+        <div class="control">
+          <div class="control-head"><label for="maturity">Bond maturity time</label><output id="maturity-out" for="maturity"></output></div>
+          <input id="maturity" type="range" min="1" max="30" step="1">
+          <small>A bond of 100 of par, with a coupon every half year.</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="ytm">Yield to maturity</label><output id="ytm-out" for="ytm"></output></div>
+          <input id="ytm" type="range" min="0.01" max="0.25" step="0.005">
+          <small>A bond-equivalent yield: twice the half year's rate. It is also the bond's coupon rate.</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="disc">Discount rate</label><output id="disc-out" for="disc"></output></div>
+          <input id="disc" type="range" min="0.01" max="0.15" step="0.005">
+          <small>A second rate to value the same cashflows at, compounded twice a year.</small>
+        </div>
+      </div>
+    </section>
+
+    <div class="row">
+      <section class="card">
+        <div class="card-head">
+          <h2>Bond cashflows and durations</h2>
+          <p class="muted" id="bond-note"></p>
+        </div>
+        <ul class="legend" id="bond-legend"></ul>
+        <div class="chart" id="bond-chart">
+          <svg id="bond" tabindex="0" role="img" aria-label="The bond's cashflows by time, with its Macaulay and modified durations at the discount rate as vertical lines. Arrow keys read the cashflows."></svg>
+          <div class="tip" id="bond-tip" hidden></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 id="metrics-title">Bond metrics</h2>
+          <p class="muted">The same cashflows at the two rates.</p>
+        </div>
+        <div class="table-wrap"><table id="metrics" aria-labelledby="metrics-title"></table></div>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <div class="card-head">
+          <h2>Price and yield</h2>
+          <p class="muted">The bond's value at each yield, and its estimates from the duration and the convexity at the
+            yield to maturity.</p>
+        </div>
+        <ul class="legend" id="price-legend"></ul>
+        <div class="chart" id="price-chart">
+          <svg id="price" tabindex="0" role="img" aria-label="The bond's value against its yield, with the first and second order estimates of it, and the new market value as a level. Arrow keys read the values at each yield."></svg>
+          <div class="tip" id="price-tip" hidden></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="yields-title">Book and market yield</h2>
+        <div class="control">
+          <div class="control-head"><label for="mv">New market value of the bond</label><output id="mv-out" for="mv"></output></div>
+          <input id="mv" type="range" min="50" max="200" step="1">
+          <small>The bond was bought at 100, its value at the yield to maturity. What is its yield at another value?</small>
+        </div>
+        <div class="table-wrap"><table id="yields" aria-labelledby="yields-title"></table></div>
+      </section>
+    </div>
+
+    <h2 class="section">Example 2: investment cashflows</h2>
+
+    <section class="card" aria-label="The borrowing cost">
+      <div class="controls">
+        <div class="control">
+          <div class="control-head"><label for="cost">Borrowing cost</label><output id="cost-out" for="cost"></output></div>
+          <input id="cost" type="range" min="0" max="0.2" step="0.005">
+          <small>The annual rate that the projects' cashflows are valued at.</small>
+        </div>
+        <p class="control wide muted" style="font-size: 13px; max-width: none;">Two projects: an investment now, then an
+          inflow at the end of each year. A project breaks even in the first year at which the value of its cashflows
+          to date is not negative.</p>
+      </div>
+    </section>
+
+    <div class="row">
+      <section class="card">
+        <div class="card-head">
+          <h2>Value of the cashflows to date</h2>
+          <p class="muted" id="projects-note"></p>
+        </div>
+        <ul class="legend" id="projects-legend"></ul>
+        <div class="chart" id="projects-chart">
+          <svg id="projects" tabindex="0" role="img" aria-label="The present value of each project's cashflows up to each year, at the borrowing cost. Arrow keys read the values by year."></svg>
+          <div class="tip" id="projects-tip" hidden></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Term structure of rates</h2>
+          <p class="muted">A curve of FinanceModels.jl, fitted to nine zero coupon yields.</p>
+        </div>
+        <ul class="legend" id="curve-legend"></ul>
+        <div class="chart" id="curve-chart">
+          <svg id="curve" tabindex="0" role="img" aria-label="The zero rates of the fitted curve by maturity, with the quotes it is fitted to and the borrowing cost. Arrow keys read the curve's rates."></svg>
+          <div class="tip" id="curve-tip" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 id="table-title">The two projects</h2>
+        <p class="muted">The yield does not have to be a flat rate: the last two columns value the cashflows on the curve.</p>
+      </div>
+      <div class="table-wrap"><table id="table" aria-labelledby="table-title"></table></div>
+    </section>
+  </div>
+
+  <footer>
+    <p>The calculation is the Julia code of the Pluto notebook <code>CashflowAnalysis.jl</code>, with ActuaryUtilities.jl,
+      FinanceModels.jl and FinanceCore.jl, compiled to __SIZE__ KB of WebAssembly (__FUNCS__ functions) by WasmCodegen.jl.
+      It runs in this page: there is no server and no Julia runtime. The bond's metrics and its market yield take
+      <span id="timing">…</span> here, and __NATIVE__ ms in native Julia on the machine that built the page.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+/*__SHARED_JS__*/
+
+  // ---------- this page ----------
+  const PLOT_HEIGHT = 320;
+  const pct = (v, d = 2) => (Number.isFinite(v) ? (100 * v).toFixed(d) + "%" : "–");
+  const num = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : "–");
+  const C = {
+    cashflow: { name: "Cashflows", color: "var(--series-1)" },
+    macaulay: { color: "var(--series-2)" },
+    modified: { color: "var(--series-3)" },
+    exact: { name: "Value at the yield", color: "var(--text-primary)", width: 3 },
+    first: { name: "Estimate from the duration", color: "var(--series-2)", dash: "6 5" },
+    second: { name: "Estimate from the duration and the convexity", color: "var(--series-3)" },
+    projects: [{ name: "Project A", color: "var(--series-1)" }, { name: "Project B", color: "var(--series-2)" }],
+    curve: { name: "Fitted curve's zero rate", color: "var(--series-3)" },
+    quote: { name: "Quotes", color: "var(--text-primary)" },
+    cost: { name: "Borrowing cost", color: "var(--text-secondary)", dash: "4 4", width: 1 },
+  };
+
+  const ex = loadModule("__WASM_BASE64__");
+  if (!ex) return;
+  $("app").hidden = false;
+
+  // ---------- state: the sliders, and the address after # ----------
+  const DEFAULTS = { maturity: 20, ytm: 0.12, disc: 0.05, mv: 100, cost: 0.05 };
+  const inputs = {};
+  {
+    const params = readHash();
+    for (const k in DEFAULTS) {
+      const el = (inputs[k] = $(k));
+      const v = Number(params.get(k) ?? NaN);
+      // (a value of the slider: the range, and one of its steps)
+      el.value = Number.isFinite(v) && v >= Number(el.min) && v <= Number(el.max) ? v : DEFAULTS[k];
+    }
+  }
+  const value = (k) => Number(inputs[k].value);
+  const saveState = () => writeHash(Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, inputs[k].value])));
+
+  // ---------- the model's results ----------
+  /** The bond of the first three sliders: its cashflows, its metrics at the two rates, and its value by yield. */
+  function computeBond() {
+    const n = ex.bond(value("maturity"), value("ytm"), value("disc"));
+    const r = { times: [], cfs: [], metrics: [], yields: [], prices: [] };
+    for (let i = 1; i <= n; i++) { r.times.push(ex.bond_time(i)); r.cfs.push(ex.bond_cf(i)); }
+    for (let k = 1; k <= 5; k++) r.metrics.push([ex.metric(k, 1), ex.metric(k, 2)]);
+    // the yields of the plot: those of the market value slider's range, out to ticks
+    const lo = ex.market_yield(Number(inputs.mv.max)), hi = ex.market_yield(Number(inputs.mv.min));
+    const step = niceStep(hi - lo, 6);
+    r.axis = linearAxis(Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step, step);
+    const N = 120;
+    for (let i = 0; i <= N; i++) {
+      const y = r.axis.range[0] + ((r.axis.range[1] - r.axis.range[0]) * i) / N;
+      r.yields.push(y); r.prices.push(ex.price(y));
+    }
+    return r;
+  }
+  /** The yields of the market value slider. */
+  function computeYields() {
+    const mv = value("mv");
+    return { mv, market: ex.market_yield(mv), first: ex.yield_estimate(1, mv), second: ex.yield_estimate(2, mv) };
+  }
+  /** The projects at the borrowing cost, and on the curve. */
+  function computeProjects() {
+    const cost = value("cost"), years = ex.projects(cost);
+    return [1, 2].map((p) => {
+      const n = ex.project_length(p), r = { cfs: [], cumulative: [] };
+      for (let i = 1; i <= n; i++) r.cfs.push(ex.project_cf(p, i));
+      for (let i = 1; i <= Math.min(n, years); i++) r.cumulative.push(ex.cumulative(p, i));
+      r.irr = ex.project_irr(p);
+      r.pv = ex.project_pv(p, cost);
+      r.breakeven = ex.project_breakeven(p, cost);
+      r.curvePv = ex.project_curve_pv(p);
+      r.curveDuration = ex.project_curve_duration(p);
+      return r;
+    });
+  }
+  // the curve does not change: its quotes, and its zero rates every quarter of a year
+  const CURVE = { quotes: [], times: [], zeros: [] };
+  for (let i = 1; i <= ex.n_quotes(); i++) CURVE.quotes.push(ex.quote_rate(i));
+  for (let t = 0; t <= CURVE.quotes.length + 1e-9; t += 0.25) { CURVE.times.push(t); CURVE.zeros.push(ex.curve_zero(t)); }
+
+  // ---------- the plots ----------
+  function drawBond(b) {
+    const maturity = value("maturity"), [mac, mod] = [b.metrics[2][1], b.metrics[1][1]];
+    $("bond-note").textContent = `The durations are at the discount rate of ${pct(value("disc"), 1)}.`;
+    legend($("bond-legend"), [C.cashflow, { ...C.macaulay, name: `Macaulay duration ${num(mac)} years` },
+                              { ...C.modified, name: `Modified duration ${num(mod)}` }]);
+    const f = frame($("bond"), PLOT_HEIGHT, { x: axisFromZero(maturity, 6), y: axisFromZero(Math.max(...b.cfs), 4),
+                                              xTitle: "Time (years)", yTitle: "Cashflow" });
+    b.times.forEach((t, i) => {
+      svg("line", { class: "stem", x1: f.x(t), x2: f.x(t), y1: f.y(0), y2: f.y(b.cfs[i]) }, f.marks);
+    });
+    for (const [v, s] of [[mac, C.macaulay], [mod, C.modified]]) {
+      svg("line", { class: "line", x1: f.x(v), x2: f.x(v), y1: f.m.t - 4, y2: f.h - f.m.b }, f.marks).style.stroke = s.color;
+    }
+    // (on the plot, not in its clipped group: the last cashflow is at the plot's edge)
+    b.times.forEach((t, i) => { svg("circle", { cx: f.x(t), cy: f.y(b.cfs[i]), r: 3.5 }, $("bond")).style.fill = C.cashflow.color; });
+    $("bond").appendChild(f.top);
+    hover($("bond"), $("bond-tip"), f, b.times.map(f.x), (i, layer, tip) => {
+      svg("circle", { class: "dot", cx: f.x(b.times[i]), cy: f.y(b.cfs[i]), r: 5 }, layer).style.fill = C.cashflow.color;
+      html("div", "tip-head", `Time ${b.times[i]}`, tip);
+      tipRow(tip, C.cashflow, num(b.cfs[i]), i === b.times.length - 1 ? "par and coupon" : "coupon");
+      return f.y(b.cfs[i]);
+    }, b.times.length - 1);
+  }
+
+  function drawPrice(b, yl) {
+    const y0 = value("ytm"), [p0, d, c] = [b.metrics[0][0], b.metrics[1][0], b.metrics[4][0]];
+    const first = (y) => p0 * (1 - d * (y - y0)), second = (y) => p0 * (1 - d * (y - y0) + (c / 2) * (y - y0) ** 2);
+    const series = [[C.exact, b.prices], [C.first, b.yields.map(first)], [C.second, b.yields.map(second)]];
+    legend($("price-legend"), series.map(([s]) => s));
+    const xa = { ...b.axis, format: (t) => pct(t, decimals(100 * (b.axis.ticks[1] - b.axis.ticks[0]))) };
+    const f = frame($("price"), PLOT_HEIGHT, { x: xa, y: linearAxis(0, 250, 50), xTitle: "Yield (bond-equivalent)", yTitle: "Value" });
+    // the estimates under the value, which is what they are estimates of
+    for (const [s, values] of [series[1], series[2], series[0]]) {
+      const p = svg("path", { class: "line", d: linePath(b.yields.map((y, i) => [f.x(y), f.y(values[i])])) }, f.marks);
+      p.style.stroke = s.color;
+      if (s.width) p.style.strokeWidth = s.width;
+      if (s.dash) p.setAttribute("stroke-dasharray", s.dash);
+    }
+    // the market value, and the yield each line has it at
+    svg("line", { class: "level", x1: f.m.l, x2: f.w - f.m.r, y1: f.y(yl.mv), y2: f.y(yl.mv) }, f.marks);
+    const above = yl.mv < 215;
+    svg("text", { class: "note", x: f.w - f.m.r - 4, y: f.y(yl.mv) + (above ? -6 : 14), "text-anchor": "end" }, $("price"))
+      .textContent = `New market value ${yl.mv}`;
+    for (const [s, y] of [[C.first, yl.first], [C.second, yl.second], [C.exact, yl.market]]) {
+      if (Number.isFinite(y)) svg("circle", { class: "dot", cx: f.x(y), cy: f.y(yl.mv), r: 5 }, f.marks).style.fill = s.color;
+    }
+    $("price").appendChild(f.top);
+    hover($("price"), $("price-tip"), f, b.yields.map(f.x), (i, layer, tip) => {
+      html("div", "tip-head", "Yield " + pct(b.yields[i]), tip);
+      let sum = 0, n = 0;
+      for (const [s, values] of series) {
+        tipRow(tip, s, num(values[i]), s.name);
+        if (values[i] < 0 || values[i] > 250) continue;
+        svg("circle", { class: "dot", cx: f.x(b.yields[i]), cy: f.y(values[i]), r: 5 }, layer).style.fill = s.color;
+        sum += f.y(values[i]); n++;
+      }
+      return n ? sum / n : f.h / 2;
+    }, b.yields.findIndex((y) => y >= y0));
+  }
+
+  function drawProjects(ps) {
+    const cost = value("cost");
+    $("projects-note").textContent = `At the borrowing cost of ${pct(cost, 1)}. A ring is where a project breaks even.`;
+    legend($("projects-legend"), ps.map((p, k) => ({ ...C.projects[k],
+      name: `${C.projects[k].name}: ${p.breakeven < 0 ? "no breakeven" : "breakeven in year " + p.breakeven}` })));
+    const all = ps.flatMap((p) => p.cumulative), step = niceStep(Math.max(0, ...all) - Math.min(...all), 5);
+    const ya = linearAxis(Math.floor(Math.min(...all) / step + 1e-9) * step, Math.max(step, Math.ceil(Math.max(...all) / step - 1e-9) * step), step);
+    const years = Math.max(...ps.map((p) => p.cfs.length)) - 1;
+    const f = frame($("projects"), PLOT_HEIGHT, { x: linearAxis(0, years, 1), y: ya, xTitle: "Year", yTitle: "Value to date" });
+    svg("line", { class: "zero", x1: f.m.l, x2: f.w - f.m.r, y1: f.y(0), y2: f.y(0) }, f.marks);
+    ps.forEach((p, k) => {
+      const color = C.projects[k].color;
+      svg("path", { class: "line", d: linePath(p.cumulative.map((v, i) => [f.x(i), f.y(v)])) }, f.marks).style.stroke = color;
+      p.cumulative.forEach((v, i) => { svg("circle", { cx: f.x(i), cy: f.y(v), r: 3.5 }, $("projects")).style.fill = color; });
+      if (p.breakeven >= 0) svg("circle", { class: "ring", cx: f.x(p.breakeven), cy: f.y(p.cumulative[p.breakeven]), r: 8 }, $("projects")).style.stroke = color;
+    });
+    $("projects").appendChild(f.top);
+    hover($("projects"), $("projects-tip"), f, Array.from({ length: years + 1 }, (_, i) => f.x(i)), (i, layer, tip) => {
+      html("div", "tip-head", i === 0 ? "Now" : `End of year ${i}`, tip);
+      let sum = 0, n = 0;
+      ps.forEach((p, k) => {
+        if (i >= p.cumulative.length) return;
+        svg("circle", { class: "dot", cx: f.x(i), cy: f.y(p.cumulative[i]), r: 5 }, layer).style.fill = C.projects[k].color;
+        tipRow(tip, C.projects[k], num(p.cumulative[i]), `${C.projects[k].name}, with its cashflow of ${p.cfs[i]}`);
+        sum += f.y(p.cumulative[i]); n++;
+      });
+      return sum / n;
+    }, 4);
+  }
+
+  function drawCurve() {
+    const cost = value("cost");
+    legend($("curve-legend"), [C.curve, { ...C.cost, name: `Borrowing cost ${pct(cost, 1)}` }]);
+    const li = html("li", null, null, $("curve-legend"));
+    html("i", null, null, li).style.cssText = "width: 8px; height: 8px; border-radius: 50%; background: var(--text-primary); margin: 0 5px;";
+    li.appendChild(document.createTextNode(C.quote.name));
+    const top = Math.max(cost, ...CURVE.quotes);
+    const ya = { ...axisFromZero(top, 4) };
+    ya.format = (t) => pct(t, decimals(100 * (ya.ticks[1] - ya.ticks[0])));
+    const f = frame($("curve"), PLOT_HEIGHT, { x: linearAxis(0, CURVE.quotes.length, CURVE.quotes.length > 6 ? 3 : 1), y: ya,
+                                               xTitle: "Maturity (years)", yTitle: "Zero rate (annual)" });
+    svg("line", { class: "level", x1: f.m.l, x2: f.w - f.m.r, y1: f.y(cost), y2: f.y(cost) }, f.marks);
+    svg("path", { class: "line", d: linePath(CURVE.times.map((t, i) => [f.x(t), f.y(CURVE.zeros[i])])) }, f.marks).style.stroke = C.curve.color;
+    CURVE.quotes.forEach((q, i) => { svg("circle", { class: "dot", cx: f.x(i + 1), cy: f.y(q), r: 4.5 }, $("curve")).style.fill = C.quote.color; });
+    $("curve").appendChild(f.top);
+    hover($("curve"), $("curve-tip"), f, CURVE.times.map(f.x), (i, layer, tip) => {
+      const t = CURVE.times[i];
+      svg("circle", { class: "dot", cx: f.x(t), cy: f.y(CURVE.zeros[i]), r: 5 }, layer).style.fill = C.curve.color;
+      html("div", "tip-head", `Maturity ${t}`, tip);
+      tipRow(tip, C.curve, pct(CURVE.zeros[i]), "zero rate of the curve");
+      if (Number.isInteger(t) && t >= 1) tipRow(tip, null, pct(CURVE.quotes[t - 1]), "quote");
+      return f.y(CURVE.zeros[i]);
+    }, 12);
+  }
+
+  // ---------- the tables ----------
+  /** The head of the table `id`; its first `labels` columns are text. Returns its body. */
+  function table(id, head, labels) {
+    const t = $(id);
+    t.replaceChildren();
+    const tr = html("tr", null, null, html("thead", null, null, t));
+    head.forEach((h, i) => { const th = html("th", i < (labels ?? 1) ? "label" : null, h, tr); th.scope = "col"; });
+    return html("tbody", null, null, t);
+  }
+  function row(body, label, cells, series) {
+    const tr = html("tr", null, null, body), th = html("th", "label", null, tr);
+    th.scope = "row";
+    const span = html("span", null, null, th);
+    if (series) lineKey(series, span);
+    span.appendChild(document.createTextNode(label));
+    for (const c of cells) html("td", null, c, tr);
+  }
+  function drawMetrics(b) {
+    const body = table("metrics", ["", `At the yield to maturity, ${pct(value("ytm"), 1)}`, `At the discount rate, ${pct(value("disc"), 1)}`]);
+    const rows = [["Present value", 2], ["Duration (modified)", 2], ["Macaulay duration", 2], ["DV01", 4], ["Convexity", 2]];
+    rows.forEach(([name, d], k) => row(body, name, b.metrics[k].map((v) => num(v, d))));
+  }
+  function drawYields(yl) {
+    const body = table("yields", ["", "Yield", "Off the market yield"]);
+    const bp = (y) => (Number.isFinite(y) ? `${y >= yl.market ? "+" : "−"}${Math.abs((y - yl.market) * 1e4).toFixed(1)} bp` : "–");
+    row(body, "Book yield", [pct(value("ytm")), ""]);
+    row(body, "Market yield", [pct(yl.market), ""], C.exact);
+    row(body, "Estimate from the duration", [pct(yl.first), bp(yl.first)], C.first);
+    row(body, "Estimate from the duration and the convexity", [pct(yl.second), bp(yl.second)], C.second);
+  }
+  function drawTable(ps) {
+    const cost = pct(value("cost"), 1);
+    const body = table("table", ["Project", "Cashflows by year, from now", "Internal rate of return", `Present value at ${cost}`,
+                                 `Breakeven at ${cost}`, "Present value on the curve", "Duration of the inflows on the curve"], 2);
+    ps.forEach((p, k) => {
+      row(body, C.projects[k].name, [p.cfs.join(", "), pct(p.irr), num(p.pv), p.breakeven < 0 ? "none" : `year ${p.breakeven}`,
+                                     num(p.curvePv), num(p.curveDuration)], C.projects[k]);
+      body.lastChild.children[1].className = "label";
+    });
+  }
+
+  // ---------- the page ----------
+  let bondResults, yieldResults, projectResults;
+  function outputs() {
+    $("maturity-out").textContent = value("maturity") + (value("maturity") === 1 ? " year" : " years");
+    for (const k of ["ytm", "disc", "cost"]) $(k + "-out").textContent = pct(value(k), 1);
+    $("mv-out").textContent = value("mv");
+  }
+  function draw() { drawBond(bondResults); drawPrice(bondResults, yieldResults); drawProjects(projectResults); drawCurve(); }
+  function update() {
+    outputs();
+    bondResults = computeBond();
+    yieldResults = computeYields();
+    projectResults = computeProjects();
+    draw();
+    drawMetrics(bondResults);
+    drawYields(yieldResults);
+    drawTable(projectResults);
+  }
+  for (const k in inputs) inputs[k].addEventListener("input", () => { update(); saveState(); });
+  {
+    const redraw = new ResizeObserver(() => { if (bondResults) draw(); });
+    for (const id of ["bond-chart", "price-chart", "projects-chart", "curve-chart"]) redraw.observe($(id));
+  }
+
+  update();
+  document.documentElement.dataset.ready = "1";
+
+  // how long the bond takes here: the model alone, without reading the results or drawing
+  $("timing").textContent = timeOf(() => { ex.bond(value("maturity"), value("ytm"), value("disc")); ex.market_yield(value("mv")); }).toFixed(3) + " ms";
+})();
+</script>
+</body>
+</html>

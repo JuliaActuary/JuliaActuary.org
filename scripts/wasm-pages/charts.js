@@ -105,11 +105,11 @@
 
   /**
    * Grid, axes and titles of a plot in the <svg> `el`, as wide as its parent; `o.x` and `o.y` are axes
-   * (above). Returns the scales, the group the marks go in (clipped to the plot) and one above it.
+   * (above), `o.left` and `o.right` the room beside the plot, where the default is too little. Returns the scales, the group the marks go in (clipped to the plot) and one above it.
    */
   function frame(el, height, o) {
     const w = Math.max(280, el.parentNode.getBoundingClientRect().width);
-    const m = { l: o.left ?? 56, r: 16, t: 20, b: 44 };
+    const m = { l: o.left ?? 56, r: o.right ?? 16, t: 20, b: 44 };
     el.replaceChildren();
     el.setAttribute("viewBox", `0 0 ${w} ${height}`);
     el.setAttribute("height", height);

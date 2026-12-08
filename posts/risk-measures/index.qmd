@@ -1,0 +1,134 @@
+---
+title: "Interactive Risk Measures Demonstration"
+description: "See how VaR, CTE and distortion risk measures respond to the assumptions of a small liability model, in your browser."
+date: "2026-12-06"
+categories: [actuaryutilities,risk,modeling,wasm]
+image: preview.png
+image-alt: "A plot of six risk measures of a liability against the quantile, over the 100 outcomes as dots, and the density of the liability's outcomes with its mean."
+resources:
+  - tool.html
+---
+
+This tool projects an insurance liability for 10 years across 100 interest rate scenarios. It shows the best estimate liability, the distribution of the outcomes, and a variety of [risk measures](https://docs.juliaactuary.org/ActuaryUtilities/stable/risk_measures/) of [ActuaryUtilities.jl](/packages.qmd#actuaryutilities.jl). Change the product's guaranteed rate, the mean of the market's interest rate and its volatility, and see the effect on each measure. It runs in your browser, with nothing to install. The address of this page keeps your choices and the seed of the random scenarios, so a link to it shows the same results.
+
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+
+::: {.column-screen-inset}
+```{=html}
+<iframe id="risk-tool" src="tool.html" title="Risk measures demonstration"
+        style="width: 100%; height: 1000px; border: 0; display: block;"></iframe>
+```
+:::
+
+The tool is also [a page of its own](tool.html){target="_blank"}, which follows your system's light or dark setting.
+
+## How it works
+
+The product is a single premium of 100, in an account that grows at the guaranteed rate for 10 years. A scenario is a path of the market's interest rate: a random walk that starts from the mean rate and takes a normal step each year. Each year, some policyholders lapse and take their account value. The lapse rate is 2% in any year, and it is higher when the market pays more than the guarantee, by twice the excess of the market rate over the guaranteed rate. Those who remain take their account value at the end of year 10. A scenario's liability value is the present value of its cash flows at its own interest rates.
+
+This is the whole model, with the tool's first values of the three sliders:
+
+``` julia
+using ActuaryUtilities, Statistics
+
+gtd_rate = 0.04       # the product's guaranteed rate
+mean_rate = 0.04      # the mean of the market's interest rate
+volatility = 0.005    # the standard deviation of a year's change in the rate
+
+# 10 years of rates in each of 100 scenarios: a random walk from the mean rate
+rate_paths = mean_rate .+ cumsum(randn(10, 100) .* volatility; dims=1)
+discount_factors = exp.(-cumsum(rate_paths; dims=1))
+
+# the share of the policies in force that lapse in a year
+lapse_rate(rate) = min(1.0, 0.02 + 2 * max(0.0, rate - gtd_rate))
+
+# the cash flows of each scenario, for an account of 100 at the start
+function product_cf(rate_paths)
+    out = similar(rate_paths)
+    for (i, path) in enumerate(eachcol(rate_paths))
+        av = 100.0
+        inforce = 1.0
+        for (j, rate) in enumerate(path)
+            av *= exp(gtd_rate)              # growth at the guaranteed rate
+            lapse = lapse_rate(rate) * inforce
+            out[j, i] = lapse * av           # lapses are paid the account value
+            inforce -= lapse
+        end
+        out[end, i] += inforce * av          # maturity: the rest take theirs
+    end
+    out
+end
+
+cfs = product_cf(rate_paths)
+
+# a liability value for each scenario, and their mean: the best estimate liability
+liab_values = vec(sum(discount_factors .* cfs; dims=1))
+mean(liab_values)
+```
+
+The liability is worth about 100 when the guaranteed rate is the mean market rate. The high outcomes are the scenarios in which rates fall, where the guarantee is worth more than what the market pays. Lapses matter less: those who lapse take what their account holds, so a lapse changes when a payment is made more than what it is worth. The model has no assets, so it does not show the loss an insurer has when policyholders lapse after rates rise, and it must sell bonds for less than it paid.
+
+The measures are then functions of the 100 liability values:
+
+``` julia
+VaR(0.9)(liab_values)               # the outcome at the 90th percentile
+CTE(0.9)(liab_values)               # the mean of the worst 10% of the outcomes
+WangTransform(0.9)(liab_values)     # distortion risk measures
+ProportionalHazard(2)(liab_values)
+DualPower(2)(liab_values)
+RiskMeasures.Expectation()(liab_values)
+```
+
+The calculation is Julia code: the cells of the reference notebook below, with the risk measures of ActuaryUtilities.jl, compiled to WebAssembly by [WasmCodegen.jl](https://github.com/JuliaWASM/WasmCodegen.jl). There is no server and no Julia runtime behind the page. The code that is compiled, with its build steps, is in [the site's repository](https://github.com/JuliaActuary/JuliaActuary.org/tree/master/posts/risk-measures/_tool).
+
+The tool is built with ActuaryUtilities 6. That version computes the measures of a sample exactly, and its `VaR(α)` is one of the outcomes: the lowest one that has at least the share α of the outcomes at or under it. So the plot's `VaR(α)` line is at or a little under its quantile line, which interpolates between two outcomes.
+
+## The reference notebook
+
+The tool comes from a [Pluto.jl](https://github.com/fonsp/Pluto.jl) notebook, which has the same model with all of its code to read and change:
+
+- Download [RiskMeasuresDemo.jl](https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl) (save the link's target as a file).
+- [View it on GitHub](https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/RiskMeasuresDemo.jl).
+
+::: {.callout-note collapse="true"}
+## How the tool on this page differs from the notebook
+
+Both run the same model. They differ in where the code runs and in what you can change.
+
+**The tool on this page** is the notebook's calculation, compiled ahead of time to WebAssembly and put in the page.
+
+- It runs in your browser as soon as the page opens, with no Julia to install.
+- You can change the inputs, but not the code.
+- Its sliders keep the same 100 random draws, so that a change in the results is the slider's effect. The draws come from a seed that you can set, or replace with a random one. In the notebook, a change of the mean rate or of the volatility draws new ones.
+- It computes the measures at nine levels of α: the notebook's six, and 0.8, 0.925 and 0.975 between them.
+- It shows one scenario in detail: the interest rates, the lapse rate against the market rate, the cash flows and the discounting that give its liability value.
+- Its plots are drawn by the page, not by a Julia plotting package. The comparison plot shows the 100 liability values as dots, in place of the notebook's line for the quantile of the outcomes, which is nearly the `VaR` line. The table of the measures' values has both.
+
+**The notebook** is a Julia file that you run on your own computer with Pluto.
+
+- It needs Julia, and its first run downloads its packages.
+- Every cell of code is there to read and to edit, and the results update when you change one.
+- It is the place to start if you want to change the product, the scenarios or the measures.
+:::
+
+The notebook pins ActuaryUtilities 5.0, whose results differ a little from version 6's: by up to about 1% for `VaR` with 100 scenarios, and by much less for the other measures. To run it:
+
+1.  Open a Julia REPL and copy and paste the following:
+
+``` julia
+# install these dependencies
+import Pkg; Pkg.add("Pluto")
+
+# use and start Pluto
+using Pluto; Pluto.run()
+```
+
+2.  In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:
+
+```
+https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl
+```

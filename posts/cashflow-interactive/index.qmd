@@ -1,33 +1,116 @@
 ---
 title: "Interactive Cashflow Analysis with ActuaryUtilities.jl"
-categories: [actuaryutilities,financemodels,assets]
+description: "A bond's price, durations and convexity, and two projects' rates of return and breakeven times, in your browser."
+categories: [actuaryutilities,financemodels,assets,wasm]
+image: preview.png
+image-alt: "A plot of a bond's value against its yield, with estimates from the duration and the convexity, and a table of its book and market yields."
+resources:
+  - tool.html
 ---
 
-Scroll down below the sample video to see how to run it.
+This tool has two examples of cashflow analysis with [ActuaryUtilities.jl](/packages.qmd#actuaryutilities.jl) and [FinanceModels.jl](/packages.qmd#financemodels.jl): the price, the durations and the convexity of a bond, and the rates of return and the breakeven times of two projects. Change the bond, the rates and the market value, and see the effect on each result. It runs in your browser, with nothing to install. The address of this page keeps your choices, so a link to it shows the same analysis.
 
-![](demo.gif){fig-alt="Recording of a Pluto notebook adjusting cashflows and displaying valuation results."}
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
 
+::: {.column-screen-inset}
+```{=html}
+<iframe id="cashflow-tool" src="tool.html" title="Cashflow analysis tool"
+        style="width: 100%; height: 1950px; border: 0; display: block;"></iframe>
+```
+:::
 
-The recording above shows a [Pluto.jl](https://github.com/fonsp/Pluto.jl) notebook demonstrating some of the basic cashflow-oriented features in `ActuaryUtilities.jl` and `FinanceModels.jl`.
+The tool is also [a page of its own](tool.html){target="_blank"}, which follows your system's light or dark setting.
 
-The linked Pluto notebook pins ActuaryUtilities 5.0 and FinanceModels 4.13 in its embedded environment. For ActuaryUtilities 6 and FinanceModels 7, see the [current cashflow and sensitivity examples](/packages.qmd#actuaryutilities.jl) and [upgrade guide](https://docs.juliaactuary.org/ActuaryUtilities/stable/upgrade/).
+## How it works
 
-## Instructions to Run
+The bond is a vector of cashflows and a vector of their times. Its yield is a typed rate, which carries its compounding:
 
-Because JuliaActuary doesn't have an active server to run this on, you have to run it locally. Assuming that you already have Julia installed but still need to install Pluto notebooks:
+``` julia
+using ActuaryUtilities, FinanceModels
 
-1. Open a Julia REPL and copy and paste the following:
+yield_to_maturity = Periodic(0.12, 2)      # 12%, compounded twice a year
+times = collect(0.5:0.5:20)
+bond_cfs = [t == 20 ? 106.0 : 6.0 for t in times]
 
-```julia
+present_value(yield_to_maturity, bond_cfs, times)          # 100.0
+duration(yield_to_maturity, bond_cfs, times)               # 7.52 (modified)
+duration(Macaulay(), yield_to_maturity, bond_cfs, times)   # 7.97
+duration(DV01(), yield_to_maturity, bond_cfs, times)       # 0.0752
+convexity(yield_to_maturity, bond_cfs, times)              # 94.81
+
+# the value and its sensitivities at once
+sensitivities(SecondOrder(), yield_to_maturity, bond_cfs, times)
+```
+
+The market yield is the internal rate of return of the bond's cashflows with its new value as the price. `irr` returns an annual effective rate, which converts to the bond's convention:
+
+``` julia
+convert(Periodic(2), irr([-85; bond_cfs], [0; times]))     # Periodic(0.1429, 2)
+```
+
+The tool compares that yield with two estimates from the duration $D$ and the convexity $C$ at the yield to maturity, for a change in value of $\Delta P / P$: the first-order one, $\Delta y \approx -\frac{\Delta P / P}{D}$, and the second-order one, which solves $\Delta P / P \approx -D\,\Delta y + \frac{C}{2}\,\Delta y^2$.
+
+For the projects, `irr(project)` and `breakeven(rate, project, times)` take the cashflows as they are. The yield does not have to be a flat rate: `present_value` and `duration` also take a curve of FinanceModels.jl, here one fitted to zero coupon yields.
+
+``` julia
+project_A = [-10, 4, 3, 3, 2, 1, 1]
+irr(project_A)                               # Periodic(0.1401, 1)
+breakeven(0.05, project_A, 0:6)              # 4
+present_value(0.05, project_A, 0:6)          # 2.30
+
+spot_rates = [0.06, 0.08, 0.0975, 0.1085, 0.1145, 0.1168, 0.1178, 0.1187, 0.1187]
+quotes = ZCBYield.(spot_rates, 1:9)
+curve = fit(Spline.Linear(), quotes, Fit.Bootstrap())
+present_value(curve, project_A, 0:6)         # 1.04
+```
+
+The calculation is Julia code: the cells of the reference notebook below, compiled to WebAssembly by [WasmCodegen.jl](https://github.com/JuliaWASM/WasmCodegen.jl). There is no server and no Julia runtime behind the page. The code that is compiled, with its build steps, is in [the site's repository](https://github.com/JuliaActuary/JuliaActuary.org/tree/master/posts/cashflow-interactive/_tool).
+
+The tool and the notebook use ActuaryUtilities 6, FinanceModels 7 and FinanceCore 3. For code written for earlier versions, see the [ActuaryUtilities upgrade guide](https://docs.juliaactuary.org/ActuaryUtilities/stable/upgrade/) and the [FinanceModels migration guide](https://docs.juliaactuary.org/FinanceModels/stable/migration/).
+
+## The reference notebook
+
+The tool comes from a [Pluto.jl](https://github.com/fonsp/Pluto.jl) notebook, which has the same two examples with all of their code to read and change:
+
+- Download [CashflowAnalysis.jl](https://raw.githubusercontent.com/JuliaActuary/Learn/master/CashflowAnalysis.jl) (save the link's target as a file).
+- [View it on GitHub](https://github.com/JuliaActuary/Learn/blob/master/CashflowAnalysis.jl).
+
+::: {.callout-note collapse="true"}
+## How the tool on this page differs from the notebook
+
+Both run the same analysis. They differ in where the code runs and in what you can change.
+
+**The tool on this page** is the notebook's calculation, compiled ahead of time to WebAssembly and put in the page.
+
+- It runs in your browser as soon as the page opens, with no Julia to install.
+- You can change the inputs, but not the code.
+- Its curve is fitted when the page is built. The projects' cashflows and the curve's quotes are fixed.
+- Its plots are drawn by the page, not by a Julia plotting package. It also has a plot of the curve.
+
+**The notebook** is a Julia file that you run on your own computer with Pluto.
+
+- It needs Julia, and its first run downloads its packages.
+- Every cell of code is there to read and to edit, and the results update when you change one.
+- It is the place to start if you want to analyse your own cashflows or fit your own curve.
+:::
+
+To run the notebook:
+
+1.  Open a Julia REPL and copy and paste the following:
+
+``` julia
 # install these dependencies
-import Pkg; Pkg.add(["Pluto"]) 
+import Pkg; Pkg.add("Pluto")
 
 # use and start Pluto
 using Pluto; Pluto.run()
 ```
 
-
-2. In the Pluto window that opens, enter this URL into the `Open from file:` box:
+2.  In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:
 
 ```
 https://raw.githubusercontent.com/JuliaActuary/Learn/master/CashflowAnalysis.jl

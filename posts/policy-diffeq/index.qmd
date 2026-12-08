@@ -1,6 +1,11 @@
 ---
 title: "Universal Life Policy Account Mechanics as a Differential Equation"
-categories: [modeling,diffeq,mortalitytables,actuaryutilities, tutorial]
+description: "A universal life policy's account value as a discrete dynamic system, with a projection that runs in your browser for any premium and credit rate."
+image: preview.png
+image-alt: "Two maps over the annual premium and the credit rate: the account value at age 100, and the age at which the policy lapses."
+categories: [modeling,diffeq,mortalitytables,actuaryutilities, tutorial, wasm]
+resources:
+  - tool.html
 ---
 
 
@@ -18,6 +23,27 @@ Pkg.instantiate()
 This demonstrates an example of defining an universal life policy value roll like a discrete differential equation. 
 
 It then uses the [SciML DifferentialEquations](https://sciml.ai/) package to "solve" the policy projection given a single point, but also to see how the policy projection behaves under different premium and interest rate conditions.
+
+## Try it
+
+The projection of this post runs in your browser here. Change the annual premium and the credit rate to see the account value, and whether the policy lasts to age 100. The two maps are the last section's plots: the page computes their 2,025 projections when it opens, which takes about 8 seconds. The address of this page keeps your choices, so a link to it shows the same policy.
+
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+
+::: {.column-screen-inset}
+```{=html}
+<iframe id="policy-tool" src="tool.html" title="Universal life account value projection"
+        style="width: 100%; height: 1500px; border: 0; display: block;"></iframe>
+```
+:::
+
+The tool is also [a page of its own](tool.html){target="_blank"}, which follows your system's light or dark setting. It is the code below, `policy_projection` and its `DiscreteProblem` solved by `FunctionMap`, compiled to WebAssembly by [WasmCodegen.jl](https://github.com/JuliaWASM/WasmCodegen.jl). There is no server and no Julia runtime behind it.
+
+## The code
 
 The first time this is run, it will download and precompile some large packages.
 
@@ -172,12 +198,12 @@ begin
         p = params(ann_prem, int)
         prob = DiscreteProblem(policy_projection, [0.0, 0.0, 0], (0, days_to_project), p)
         proj = solve(prob, FunctionMap())
-        end_av = proj[end][1]
+        end_av = proj.u[end][1] # the last state's account value
         if end_av == 0.0
             # +1 because the search starts at the 2nd column of `proj`
             lapse_time = findfirst(isequal(0.0), proj[1, 2:end]) + 1
         else
-            lapse_time = length(proj)
+            lapse_time = length(proj.t) # the last point
         end
         duration = proj[3, lapse_time]
         end_age = p.issue_age + duration - 1.0

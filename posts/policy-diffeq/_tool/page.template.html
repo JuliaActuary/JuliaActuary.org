@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal life account value projection</title>
+<style>
+/*__SHARED_CSS__*/
+  .page { max-width: 1180px; }
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats { display: grid; gap: 12px 40px; grid-template-columns: repeat(auto-fit, minmax(220px, max-content)); }
+  .stat-value { font-size: 36px; }
+  h3 { font-size: 14px; font-weight: 600; margin: 0; }
+  .maps { display: grid; gap: 20px 32px; min-width: 0; }
+  .maps > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
+  @media (min-width: 760px) { .maps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .map { cursor: pointer; }
+  /* the cells' colours are the data's, the same on a light and a dark page */
+  .cells { shape-rendering: crispEdges; }
+  .none { fill: var(--grid); }
+  .pick { fill: none; stroke: #191919; stroke-width: 2; }
+  .pick-halo { fill: none; stroke: #ffffff; stroke-width: 5; }
+  .over { fill: none; stroke: var(--text-primary); stroke-width: 1; }
+  .scale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; font-size: 12px; color: var(--text-secondary); }
+  .scale svg { display: block; flex: none; }
+  .scale text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .scale span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 2px; background: var(--grid); flex: none; }
+  progress { width: 160px; accent-color: var(--series-1); vertical-align: middle; margin-right: 8px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Universal life account value projection</h1>
+    <p>A universal life policy's account value, projected day by day for 75 years as a discrete dynamic system:
+      premiums and interest add to it, and the cost of insurance takes from it. Change the annual premium and
+      the credit rate to see whether the policy lasts to age 100.</p>
+  </header>
+
+  <p id="status" class="error" role="alert" hidden></p>
+
+  <div id="app" hidden style="display: grid; gap: 20px;">
+    <section class="card" aria-label="Assumptions">
+      <div class="controls">
+        <div class="control">
+          <div class="control-head"><label for="prem">Annual premium</label><output id="prem-out" for="prem"></output></div>
+          <input id="prem" type="range" min="1000" max="9000" step="100" value="8000">
+          <small><code>annual_prem</code>: paid at issue and on each anniversary</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="rate">Credit rate</label><output id="rate-out" for="rate"></output></div>
+          <input id="rate" type="range" min="2" max="8" step="0.25" value="8">
+          <small><code>int_rate</code>: interest on the account value, a year</small>
+        </div>
+      </div>
+      <p class="muted" style="font-size: 13px; max-width: none;">The policy: a male nonsmoker, issued at age 25 on 1 January 2010, with a face amount of $1,000,000. The cost of
+        insurance is the 2001 CSO super preferred mortality rate on the face amount less the account value, charged each month.</p>
+    </section>
+
+    <section class="card" aria-labelledby="projection-title">
+      <h2 id="projection-title">Account value</h2>
+      <div class="stats" aria-live="polite">
+        <div class="stat">
+          <span class="stat-label">At age 100</span>
+          <span class="stat-value" id="end-av"></span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Lapse</span>
+          <span class="stat-value" id="lapse"></span>
+        </div>
+      </div>
+      <div class="chart" id="projection-chart">
+        <svg id="projection" tabindex="0" role="img" aria-label="The account value on each day of the projection, against the attained age. Arrow keys read the values along the line; the table below has the value at every fifth policy anniversary."></svg>
+        <div class="tip" id="projection-tip" hidden></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="maps-title">
+      <div class="card-head">
+        <h2 id="maps-title">Every premium and credit rate</h2>
+        <p class="muted" style="max-width: none;">The same projection for each of 81 premiums and 25 credit rates. The ring is the policy above: click
+          a cell, or use the arrow keys in a map, to move it.</p>
+      </div>
+      <p class="muted" id="progress" aria-live="polite" style="font-size: 13px; max-width: none;"></p>
+      <div class="maps">
+        <div>
+          <h3>Account value at age 100</h3>
+          <div class="chart" id="map-av-chart">
+            <svg id="map-av" class="map" tabindex="0" role="img" aria-label="The account value at age 100 for each annual premium from $1,000 to $9,000 and each credit rate from 2% to 8%. Arrow keys move the policy that the page shows."></svg>
+            <div class="tip" id="map-av-tip" hidden></div>
+          </div>
+          <div class="scale" id="map-av-scale"></div>
+        </div>
+        <div>
+          <h3>Age at lapse</h3>
+          <div class="chart" id="map-age-chart">
+            <svg id="map-age" class="map" tabindex="0" role="img" aria-label="The attained age at which the policy lapses, for each annual premium from $1,000 to $9,000 and each credit rate from 2% to 8%. Arrow keys move the policy that the page shows."></svg>
+            <div class="tip" id="map-age-tip" hidden></div>
+          </div>
+          <div class="scale" id="map-age-scale"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="table-title">Account value at every fifth policy anniversary</h2>
+      <div class="table-wrap">
+        <table id="table" aria-labelledby="table-title"></table>
+      </div>
+      <p class="muted" style="font-size: 13px; max-width: none;">Each value is after the premium of that day. The last is the end of the projection.</p>
+    </section>
+  </div>
+
+  <footer>
+    <p>The calculation is the Julia code of this post: the policy's mechanics as a <code>DiscreteProblem</code>, solved by
+      <code>FunctionMap</code> of the SciML packages, with the mortality table of MortalityTables.jl, compiled to __SIZE__ KB of
+      WebAssembly (__FUNCS__ functions) by WasmCodegen.jl. It runs in this page: there is no server and no Julia runtime. One
+      projection of 27,394 days takes <span id="timing">…</span> here, and __NATIVE__ ms in native Julia on the machine that built the page.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+/*__SHARED_JS__*/
+
+  // ---------- this page ----------
+  const ISSUE_AGE = 25, ISSUE_YEAR = 2010, YEARS = 75;
+  // the post's ranges: premiums 1000:100:9000, credit rates 0.02:0.0025:0.08
+  const N_PREM = 81, N_RATE = 25;
+  const premAt = (i) => 1000 + 100 * i, pctAt = (j) => 2 + 0.25 * j;
+  const DAY_MS = 86400000;
+  // the days from issue to the anniversary `n`: 1 January of each year
+  const daysTo = (n) => (Date.UTC(ISSUE_YEAR + n, 0, 1) - Date.UTC(ISSUE_YEAR, 0, 1)) / DAY_MS;
+  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const whole = new Intl.NumberFormat("en-US");
+
+  const ex = loadModule("__WASM_BASE64__");
+  if (!ex) return;
+  $("app").hidden = false;
+
+  // ---------- state: the sliders, and the address after # ----------
+  const inputs = { prem: $("prem"), rate: $("rate") };
+  const params = readHash();
+  for (const k in inputs) {
+    // a value of the slider: in its range, and a whole number of its steps
+    const el = inputs[k], v = Number(params.get(k) ?? NaN), steps = (v - el.min) / el.step;
+    if (v >= Number(el.min) && v <= Number(el.max) && Math.abs(steps - Math.round(steps)) < 1e-9) el.value = v;
+  }
+  const saveState = () => writeHash({ prem: inputs.prem.value, rate: inputs.rate.value });
+  // the sliders' cell of the grid of premiums and credit rates
+  const cellOf = () => [Math.round((inputs.prem.value - 1000) / 100), Math.round((inputs.rate.value - 2) / 0.25)];
+
+  /** Project the policy for the sliders' values, and read the solution from the module. */
+  function compute() {
+    const prem = Number(inputs.prem.value), pct = Number(inputs.rate.value);
+    const n = ex.project(prem, pct / 100);
+    const av = new Float64Array(n), dur = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { av[i] = ex.state(i + 1, 1); dur[i] = ex.state(i + 1, 3); }
+    return { prem, pct, n, av, dur, endAv: ex.end_av(), endAge: ex.end_age(), lapseDay: ex.lapse_day() };
+  }
+
+  // ---------- the projection ----------
+  /** An axis of dollars from 0 that holds `max`, in millions or thousands where that is shorter. */
+  function dollarAxis(max, target) {
+    const [unit, suffix] = max >= 1e6 ? [1e6, "M"] : max >= 1e4 ? [1e3, "k"] : [1, ""];
+    const a = axisFromZero(max / unit, target);
+    return { range: a.range.map((v) => v * unit), ticks: a.ticks.map((v) => v * unit), format: (t) => (t === 0 ? "$0" : "$" + a.format(t / unit) + suffix) };
+  }
+  const ageOfDay = (d) => ISSUE_AGE + d / 365.25;
+
+  function drawProjection(r) {
+    const el = $("projection");
+    let max = 0;
+    for (let i = 0; i < r.n; i++) if (r.av[i] > max) max = r.av[i];
+    const ages = { range: [ISSUE_AGE, ISSUE_AGE + YEARS], ticks: [25, 40, 55, 70, 85, 100], format: String };
+    const f = frame(el, 320, { x: ages, y: dollarAxis(max, 4),
+                               xTitle: "Attained age", yTitle: "Account value", left: 64 });
+    // 27,395 points on a few hundred pixels: for each pixel of the width, the first, the lowest, the highest
+    // and the last of its days, in their order, so that the line keeps the premiums' and the charges' steps
+    const buckets = Math.max(1, Math.round(f.w - f.m.l - f.m.r)), per = r.n / buckets, pts = [];
+    const add = (i) => pts.push([f.x(ageOfDay(i)), f.y(r.av[i])]);
+    for (let b = 0; b < buckets; b++) {
+      const a = Math.floor(b * per), z = Math.min(r.n, Math.max(a + 1, Math.floor((b + 1) * per)));
+      let lo = a, hi = a;
+      for (let i = a; i < z; i++) { if (r.av[i] < r.av[lo]) lo = i; if (r.av[i] > r.av[hi]) hi = i; }
+      for (const i of [...new Set([a, Math.min(lo, hi), Math.max(lo, hi), z - 1])]) add(i);
+    }
+    const d = linePath(pts);
+    svg("path", { class: "area", d: `M${f.x(ISSUE_AGE)},${f.y(0)}L${d.slice(1)}L${pts[pts.length - 1][0]},${f.y(0)}Z` }, f.marks).style.fill = "var(--series-1)";
+    svg("path", { class: "line", d }, f.marks).style.stroke = "var(--series-1)";
+    if (r.lapseDay >= 0) {
+      const lx = f.x(ageOfDay(r.lapseDay)), right = lx < f.w * 0.7;
+      svg("line", { class: "marker", x1: lx, x2: lx, y1: f.m.t - 4, y2: f.h - f.m.b, "stroke-dasharray": "5 4" }, f.marks);
+      svg("text", { class: "note", x: lx + (right ? 6 : -6), y: f.m.t + 6, "text-anchor": right ? "start" : "end" }, el)
+        .textContent = "Lapses at age " + r.endAge;
+    }
+    el.appendChild(f.top);
+
+    // the readout: about a point a quarter
+    const shown = [];
+    for (let k = 0; k <= 300; k++) shown.push(Math.round((k * (r.n - 1)) / 300));
+    hover(el, $("projection-tip"), f, shown.map((i) => f.x(ageOfDay(i))), (j, layer, tip) => {
+      const i = shown[j], date = new Date(Date.UTC(ISSUE_YEAR, 0, 1) + i * DAY_MS);
+      svg("circle", { class: "dot", cx: f.x(ageOfDay(i)), cy: f.y(r.av[i]), r: 5 }, layer).style.fill = "var(--series-1)";
+      html("div", "tip-head", date.toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" }) +
+                              (r.dur[i] ? ", policy year " + r.dur[i] : ""), tip);
+      tipRow(tip, { color: "var(--series-1)" }, usd.format(r.av[i]), "account value");
+      if (r.dur[i]) tipRow(tip, null, String(ISSUE_AGE + r.dur[i] - 1), "attained age");
+      return f.y(r.av[i]);
+    }, 300);
+  }
+
+  function drawTable(r) {
+    const t = $("table");
+    t.replaceChildren();
+    const head = html("tr", null, null, html("thead", null, null, t));
+    for (const name of ["Policy anniversary", "Attained age", "Account value"]) html("th", null, name, head).scope = "col";
+    const body = html("tbody", null, null, t);
+    for (let n = 5; n <= YEARS; n += 5) {
+      const row = html("tr", null, null, body), i = daysTo(n);   // the point of the anniversary: the last one is the projection's end
+      html("th", null, n, row).scope = "row";
+      html("td", null, ISSUE_AGE + n, row);
+      html("td", null, r.lapseDay >= 0 && i >= r.lapseDay ? "lapsed" : usd.format(r.av[i]), row);
+    }
+  }
+
+  // ---------- the grid of premiums and credit rates: the post's two plots ----------
+  // a colour between the stops of a ramp, for t from 0 to 1
+  function ramp(stops) {
+    const rgb = stops.map((h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)));
+    return (t) => {
+      const u = Math.max(0, Math.min(1, t)) * (rgb.length - 1), k = Math.min(rgb.length - 2, Math.floor(u)), w = u - k;
+      return "rgb(" + rgb[k].map((c, q) => Math.round(c + (rgb[k + 1][q] - c) * w)).join(",") + ")";
+    };
+  }
+  const grid = {
+    endAv: new Float64Array(N_PREM * N_RATE), endAge: new Float64Array(N_PREM * N_RATE), done: new Uint8Array(N_PREM * N_RATE),
+    count: 0, avMax: NaN, ageMin: NaN, ms: 0,
+  };
+  const idx = (i, j) => j * N_PREM + i;
+  // The two maps. A cell has no colour where the map's value is not defined: the account value of a policy
+  // that lapsed, and the age at lapse of one that did not. The account value's colour is of its square root,
+  // as most of the policies that last have a small part of the largest value.
+  const MAPS = [
+    { id: "map-av", colour: ramp(["#cce3fd", "#6aabf1", "#257de0", "#1757ac", "#0e3d7e"]),
+      has: (c) => grid.endAv[c] > 0, at: (c) => Math.sqrt(grid.endAv[c] / grid.avMax),
+      text: (c) => usd.format(grid.endAv[c]), name: "account value at age 100", none: "lapses before age 100" },
+    { id: "map-age", colour: ramp(["#fde4d5", "#f9aa82", "#f47230", "#b8500f", "#7a3206"]),
+      has: (c) => grid.endAv[c] === 0, at: (c) => (grid.endAge[c] - grid.ageMin) / (ISSUE_AGE + YEARS - grid.ageMin),
+      text: (c) => String(grid.endAge[c]), name: "age at lapse", none: "does not lapse before age 100" },
+  ];
+  const mapAxes = {
+    x: { range: [2 - 0.125, 8 + 0.125], ticks: ticks(2, 8, 1), format: (t) => t + "%" },
+    y: { range: [950, 9050], ticks: ticks(1000, 9000, 2000), format: (t) => "$" + whole.format(t) },
+  };
+
+  function paintCell(m, c) {
+    const i = c % N_PREM, j = (c - i) / N_PREM, f = m.f;
+    const x0 = f.x(pctAt(j) - 0.125), x1 = f.x(pctAt(j) + 0.125), y0 = f.y(premAt(i) + 50), y1 = f.y(premAt(i) - 50);
+    const rect = svg("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, m.cells);
+    if (m.has(c)) rect.style.fill = m.colour(m.at(c)); else rect.setAttribute("class", "none");
+  }
+  function paintPick(m) {
+    const [i, j] = cellOf(), cx = m.f.x(pctAt(j)), cy = m.f.y(premAt(i));
+    m.pick.replaceChildren();
+    svg("circle", { class: "pick-halo", cx, cy, r: 7 }, m.pick);
+    svg("circle", { class: "pick", cx, cy, r: 7 }, m.pick);
+  }
+  /** A map's frame and all of its cells that are computed. */
+  function drawMap(m) {
+    const el = $(m.id);
+    m.f = frame(el, 320, { ...mapAxes, xTitle: "Credit rate", yTitle: "Annual premium", left: 64, noGrid: true });
+    m.cells = svg("g", { class: "cells" }, m.f.marks);
+    m.pick = svg("g", {}, el);
+    el.appendChild(m.f.top);
+    if (Number.isFinite(grid.avMax) && Number.isFinite(grid.ageMin)) for (let c = 0; c < grid.done.length; c++) if (grid.done[c]) paintCell(m, c);
+    paintPick(m);
+  }
+  /** The key of a map's colours: a bar with the values at its ticks, and the colour of the cells with none. */
+  function drawScale(m, values, position, format) {
+    const el = $(m.id + "-scale"), w = 220, pad = 14;
+    el.replaceChildren();
+    const s = svg("svg", { width: w + 2 * pad, height: 30, viewBox: `0 0 ${w + 2 * pad} 30`, "aria-hidden": "true" }, el);
+    for (let k = 0; k < 110; k++) svg("rect", { x: pad + k * 2, y: 0, width: 2.2, height: 10 }, s).style.fill = m.colour((k + 0.5) / 110);
+    for (const v of values) {
+      const x = pad + position(v) * w;
+      svg("line", { class: "baseline", x1: x, x2: x, y1: 10, y2: 14 }, s);
+      svg("text", { x, y: 26, "text-anchor": "middle" }, s).textContent = format(v);
+    }
+    const none = html("span", null, null, el);
+    html("i", "swatch", null, none);
+    none.appendChild(document.createTextNode(m.none));
+  }
+  function drawScales() {
+    const top = grid.avMax / 1e6, step = niceStep(top, 4);
+    drawScale(MAPS[0], [0, 1, ...ticks(step, top, step)].filter((v, k, a) => k < 2 || v > 2 * a[1]),
+              (v) => Math.sqrt(v / top), (v) => (v === 0 ? "$0" : "$" + v + "M"));
+    drawScale(MAPS[1], ticks(Math.ceil(grid.ageMin / 10) * 10, ISSUE_AGE + YEARS, 10),
+              (v) => (v - grid.ageMin) / (ISSUE_AGE + YEARS - grid.ageMin), String);
+  }
+
+  // the pointer and the keys of a map: a readout of the cell under the pointer; a click or an arrow moves the policy
+  for (const m of MAPS) {
+    const el = $(m.id), tip = $(m.id + "-tip");
+    const cellAt = (e) => {
+      const b = el.getBoundingClientRect(), f = m.f;
+      const j = Math.round(((e.clientX - b.left - f.x(2)) / (f.x(8) - f.x(2))) * (N_RATE - 1));
+      const i = Math.round(((e.clientY - b.top - f.y(1000)) / (f.y(9000) - f.y(1000))) * (N_PREM - 1));
+      return i >= 0 && i < N_PREM && j >= 0 && j < N_RATE ? [i, j] : null;
+    };
+    const clear = () => { m.f.top.replaceChildren(); tip.hidden = true; };
+    el.onpointermove = (e) => {
+      const at = cellAt(e);
+      if (!at) return clear();
+      const [i, j] = at, c = idx(i, j), f = m.f;
+      f.top.replaceChildren();
+      const x0 = f.x(pctAt(j) - 0.125), y0 = f.y(premAt(i) + 50);
+      svg("rect", { class: "over", x: x0, y: y0, width: f.x(pctAt(j) + 0.125) - x0, height: f.y(premAt(i) - 50) - y0 }, f.top);
+      tip.replaceChildren();
+      html("div", "tip-head", usd.format(premAt(i)) + " a year at " + pctAt(j) + "%", tip);
+      if (!grid.done[c]) tipRow(tip, null, "…", "not computed yet");
+      else for (const q of MAPS) tipRow(tip, null, q.has(c) ? q.text(c) : "–", q.has(c) ? q.name : q.none);
+      placeTip(tip, f, f.x(pctAt(j)), f.y(premAt(i)));
+    };
+    el.onpointerleave = clear;
+    const moveTo = (i, j) => {
+      inputs.prem.value = premAt(Math.max(0, Math.min(N_PREM - 1, i)));
+      inputs.rate.value = pctAt(Math.max(0, Math.min(N_RATE - 1, j)));
+      update();
+      saveState();
+    };
+    el.onclick = (e) => { const at = cellAt(e); if (at) moveTo(...at); };
+    el.onkeydown = (e) => {
+      const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const [i, j] = cellOf(), n = e.shiftKey ? 5 : 1;
+      moveTo(i + d[0] * n, j + d[1] * n);
+    };
+  }
+
+  // The projections of the grid, a few at a time so that the page answers while they run: the two corners
+  // that give the colours' ranges first, then from a coarse grid to the full one.
+  {
+    const level = (k) => { let n = 0; while (k > 0 && k % 2 === 0) { k /= 2; n++; } return k === 0 ? 9 : n; };
+    const order = [];
+    for (let j = 0; j < N_RATE; j++) for (let i = 0; i < N_PREM; i++) order.push(idx(i, j));
+    const rank = (c) => { const i = c % N_PREM, j = (c - i) / N_PREM; return Math.min(level(i), level(j) + 2); };
+    order.sort((a, b) => rank(b) - rank(a));
+    const first = [idx(N_PREM - 1, N_RATE - 1), idx(0, 0)];
+    const queue = [...first, ...order.filter((c) => !first.includes(c))];
+    let next = 0;
+    const total = queue.length;
+    const report = () => {
+      const p = $("progress");
+      p.replaceChildren();
+      if (next < total) {
+        const bar = document.createElement("progress");
+        bar.max = total; bar.value = next;
+        p.append(bar, `Computing in your browser: ${whole.format(next)} of ${whole.format(total)} projections`);
+      } else {
+        p.textContent = `${whole.format(total)} projections of 27,394 days each, computed in your browser in ${(grid.ms / 1000).toFixed(1)} seconds.`;
+      }
+    };
+    function step() {
+      const t0 = performance.now(), fresh = [];
+      while (next < total && performance.now() - t0 < 14) {
+        const c = queue[next++], i = c % N_PREM, j = (c - i) / N_PREM;
+        ex.project(premAt(i), pctAt(j) / 100);
+        grid.endAv[c] = ex.end_av(); grid.endAge[c] = ex.end_age(); grid.done[c] = 1;
+        fresh.push(c);
+      }
+      grid.ms += performance.now() - t0;
+      if (!Number.isFinite(grid.avMax)) {
+        grid.avMax = grid.endAv[first[0]];
+        grid.ageMin = grid.endAge[first[1]];
+        drawScales();
+      }
+      for (const m of MAPS) if (m.f) for (const c of fresh) paintCell(m, c);
+      report();
+      if (next < total) setTimeout(step, 0);
+      else document.documentElement.dataset.grid = "1";
+    }
+    grid.start = () => { report(); setTimeout(step, 0); };
+  }
+
+  // ---------- the page ----------
+  let last;
+  function draw() { drawProjection(last); for (const m of MAPS) drawMap(m); }
+  function update() {
+    $("prem-out").textContent = usd.format(Number(inputs.prem.value));
+    $("rate-out").textContent = Number(inputs.rate.value).toFixed(2) + "%";
+    last = compute();
+    $("end-av").textContent = usd.format(last.endAv);
+    $("lapse").textContent = last.lapseDay >= 0 ? "At age " + last.endAge : "None before age 100";
+    drawProjection(last);
+    for (const m of MAPS) if (m.f) paintPick(m); else drawMap(m);
+    drawTable(last);
+  }
+  for (const k in inputs) inputs[k].addEventListener("input", () => { update(); saveState(); });
+  {
+    const redraw = new ResizeObserver(() => { if (last) draw(); });
+    redraw.observe($("projection-chart"));
+    redraw.observe($("map-av-chart"));
+    redraw.observe($("map-age-chart"));
+  }
+
+  update();
+  saveState();
+  document.documentElement.dataset.ready = "1";
+
+  // how long a projection takes here: the model alone, without reading the solution or drawing
+  $("timing").textContent = timeOf(() => ex.project(last.prem, last.pct / 100)).toFixed(1) + " ms";
+  grid.start();
+})();
+</script>
+</body>
+</html>

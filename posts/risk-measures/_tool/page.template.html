@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk measures demo</title>
+<style>
+/*__SHARED_CSS__*/
+  .page { max-width: 1480px; }
+  .row .stat-value { font-size: 36px; }
+  .actions label { font-weight: 500; }
+  .actions input[type="text"] {
+    font: inherit; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; width: 11ch; margin-left: -4px;
+  }
+  h3 { font-size: 14px; font-weight: 600; margin: 0; }
+  .pick { display: grid; gap: 16px 32px; align-items: start; }
+  .pick .stat-value { font-size: 36px; }
+  /* the three plots of one scenario: in a column, then two and the third under them, then side by side */
+  .plots { display: grid; gap: 20px 32px; min-width: 0; }
+  .plots > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
+  @media (min-width: 900px) {
+    .pick { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .plots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .plots > div:last-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1240px) {
+    .plots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .plots > div:last-child { grid-column: auto; }
+  }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--series-1); flex: none; }
+  .swatch.light, .flow { opacity: 0.35; }
+  .bar { fill: var(--series-1); }
+  .bar.mean { fill: var(--text-secondary); opacity: 0.45; }
+  .swatch.mean { background: var(--text-secondary); opacity: 0.45; }
+  .line.thin { stroke-width: 1.25; }
+  .ring { fill: none; stroke: var(--text-primary); stroke-width: 1.5; }
+  #measures { cursor: pointer; }
+  tfoot th, tfoot td { font-weight: 600; border-bottom: 0; color: var(--text-primary); }
+  tfoot th { text-align: left; }
+  .leader { fill: none; stroke: var(--axis); stroke-width: 1; }
+  .outcome { fill: var(--text-secondary); fill-opacity: 0.5; }
+  i.key { display: inline-block; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>A demonstration of risk measures</h1>
+    <p>This page projects an insurance liability for 10 years across 100 interest rate scenarios. It shows
+      the best estimate liability, the distribution of outcomes, and a variety of
+      <a href="https://docs.juliaactuary.org/ActuaryUtilities/stable/risk_measures/">risk measures</a>.
+      Change the product's guaranteed rate, the mean of the market's interest rate and its volatility,
+      and see the effect on the results.</p>
+  </header>
+
+  <p id="status" class="error" role="alert" hidden></p>
+
+  <div id="app" hidden style="display: grid; gap: 20px;">
+    <section class="card" aria-label="Assumptions">
+      <div class="controls">
+        <div class="control">
+          <div class="control-head"><label for="gtd">Guaranteed rate</label><output id="gtd-out" for="gtd"></output></div>
+          <input id="gtd" type="range" min="1" max="6" step="1" value="4">
+          <small><code>gtd_rate</code>: the account grows at it</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="mean">Mean market interest rate</label><output id="mean-out" for="mean"></output></div>
+          <input id="mean" type="range" min="1" max="6" step="1" value="4">
+          <small><code>mean_rate</code>: the scenarios start from it</small>
+        </div>
+        <div class="control">
+          <div class="control-head"><label for="vol">Interest rate volatility</label><output id="vol-out" for="vol"></output></div>
+          <input id="vol" type="range" min="0.25" max="1" step="0.25" value="0.5">
+          <small><code>volatility</code>: of a year's change in the rate</small>
+        </div>
+        <div class="actions">
+          <label for="seed">Seed</label>
+          <input id="seed" type="text" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" size="9" autocomplete="off" spellcheck="false">
+          <button id="resample" type="button">Random seed</button>
+          <span class="muted">The seed sets the 100 random draws, and is in the address of the page. The sliders keep the draws, so a change in the results is the slider's effect.</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="row">
+      <section class="card">
+        <div class="card-head">
+          <h2>Comparison of risk measures</h2>
+          <p class="muted">Each measure of the 100 liability values, against α. Each dot is one of the 100 values, at the
+            share of the values at or under it: VaR(α) runs through the dots, and CTE(α) is the mean of those to its right.</p>
+        </div>
+        <ul class="legend" id="legend"></ul>
+        <div class="chart" id="measures-chart">
+          <svg id="measures" tabindex="0" role="img" aria-label="Six risk measures of the liability values against the quantile α, over the 100 values as dots. Arrow keys read the values at each α; the table below has the same numbers."></svg>
+          <div class="tip" id="measures-tip" hidden></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Distribution of liability outcomes</h2>
+        <div class="stat" aria-live="polite">
+          <span class="stat-label">Best estimate liability</span>
+          <span class="stat-value" id="best-estimate"></span>
+          <span class="muted" style="font-size: 12px;">Mean of the present value of the cash flows, for a premium of 100.</span>
+        </div>
+        <div class="chart" id="density-chart">
+          <svg id="density" tabindex="0" role="img" aria-label="Kernel density estimate of the 100 liability values. Arrow keys read values along the curve."></svg>
+          <div class="tip" id="density-tip" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="scenario-title">
+      <div class="card-head">
+        <h2 id="scenario-title">One scenario</h2>
+        <p class="muted">How the model gets one of the 100 liability values. The scenario's interest rates set the lapses and
+          the discounting; the guaranteed rate sets the account value. It has a ring in the plot above: move the slider, or click in that plot, for another.</p>
+      </div>
+      <div class="pick">
+        <div class="control">
+          <div class="control-head"><label for="rank">Scenario, by the rank of its liability value</label><output id="rank-out" for="rank"></output></div>
+          <input id="rank" type="range" min="1" max="100" step="1" value="50">
+          <small>1 has the lowest liability value, 100 the highest</small>
+        </div>
+        <div class="stat" aria-live="polite">
+          <span class="stat-label">Liability value of the scenario</span>
+          <span class="stat-value" id="scenario-value"></span>
+        </div>
+      </div>
+      <div class="plots">
+        <div>
+          <h3>Market interest rate by year</h3>
+          <ul class="legend" id="rates-legend"></ul>
+          <div class="chart" id="rates-chart">
+            <svg id="rates" tabindex="0" role="img" aria-label="The scenario's interest rate in each of the 10 years, against the guaranteed rate, with a bar for its excess over the guaranteed rate, which adds to the year's lapses. Arrow keys read the years; the table below has the same numbers."></svg>
+            <div class="tip" id="rates-tip" hidden></div>
+          </div>
+        </div>
+        <div>
+          <h3>Lapse rate against the market rate</h3>
+          <ul class="legend" id="lapse-legend"></ul>
+          <div class="chart" id="lapse-chart">
+            <svg id="lapse" tabindex="0" role="img" aria-label="The model's lapse rate of a year against the market's interest rate of that year: 2% up to the guaranteed rate, and rising by 2 points for each point over it. The scenario's 10 years are dots on the line. Arrow keys read the years, from the lowest rate to the highest."></svg>
+            <div class="tip" id="lapse-tip" hidden></div>
+          </div>
+        </div>
+        <div>
+          <h3>Cash flow by year</h3>
+          <ul class="legend" id="flows-legend"></ul>
+          <div class="chart" id="flows-chart">
+            <svg id="flows" tabindex="0" role="img" aria-label="The scenario's cash flow in each of the 10 years, beside the average cash flow of the 100 scenarios in that year. Arrow keys read the years; the table below has the same numbers."></svg>
+            <div class="tip" id="flows-tip" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="scenario-table" aria-labelledby="scenario-title"></table>
+      </div>
+      <p class="muted" style="font-size: 13px; max-width: none;">The lapse rate of a year is 2%, and twice the excess of the year's interest rate
+        over the guaranteed rate. Those who lapse take their account value: lapse rate × in force × account value. Year 10 also pays the
+        account value of those who remain, so it pays all who were in force at its start. The present value of a cash flow is the
+        cash flow × the discount factor, and the liability value is their sum.</p>
+    </section>
+
+    <section class="card">
+      <h2 id="table-title">Liability value by risk measure and α</h2>
+      <div class="table-wrap">
+        <table id="table" aria-labelledby="table-title"></table>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>The calculation is the Julia code of the Pluto notebook <code>RiskMeasuresDemo.jl</code>, with the risk
+      measures of ActuaryUtilities.jl, compiled to __SIZE__ KB of WebAssembly (__FUNCS__ functions) by WasmCodegen.jl.
+      It runs in this page: there is no server and no Julia runtime. One run of the model takes
+      <span id="timing">…</span> here, and __NATIVE__ ms in native Julia on the machine that built the page.</p>
+  </footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+/*__SHARED_JS__*/
+
+  // ---------- this page ----------
+  const N_SCENARIOS = 100, N_GRID = 200, N_ALPHA = 9, N_CURVE = 62, N_YEARS = 10;
+  const PLOT_HEIGHT = 320;   // of both plots, which are side by side on a wide page
+
+  // The rows of the module's results, in the notebook's order; colours by role, never as text.
+  // The quantile has no line: VaR(α) is within a pixel of it, and two lines on one path read as a third.
+  // The outcomes are dots instead. A measure of α (`curve`: its row of the module's curves) is a line through
+  // the 62 levels the module computes it at; the table and the readout have nine of them. A measure with
+  // one value for the distribution (`level`) is a thinner dashed line, under the curves.
+  const SERIES = [
+    { name: "Quantile α of outcome" },
+    { name: "VaR(α)", color: "var(--series-1)", curve: 1 },
+    { name: "CTE(α)", color: "var(--series-2)", curve: 2 },
+    { name: "WangTransform(α)", color: "var(--series-3)", curve: 3 },
+    { name: "ProportionalHazard(2)", color: "var(--series-4)", level: true, width: 1.5, dash: "5 4" },
+    { name: "DualPower(2)", color: "var(--series-5)", level: true, width: 1.5, dash: "5 4" },
+    { name: "Expectation", color: "var(--series-6)", level: true, width: 1.5, dash: "5 4" },
+  ];
+  const LINES = SERIES.map((s, k) => ({ ...s, k })).filter((s) => s.color);
+  // what the legend says where the lines have their names at their ends: the two kinds of line
+  const KINDS = [
+    { name: "depends on α", color: "var(--text-secondary)" },
+    { name: "one value for the distribution", color: "var(--text-secondary)", width: 1.5, dash: "5 4" },
+  ];
+
+  const ex = loadModule("__WASM_BASE64__");
+  if (!ex) return;
+  $("app").hidden = false;
+
+  // ---------- state: the sliders, and the address after # ----------
+  const inputs = { gtd: $("gtd"), mean: $("mean"), vol: $("vol") };
+  const params = readHash();
+  for (const k in inputs) {
+    // a value of the slider: in its range, and a whole number of its steps
+    const el = inputs[k], v = Number(params.get(k) ?? NaN), steps = (v - el.min) / el.step;
+    if (v >= Number(el.min) && v <= Number(el.max) && Math.abs(steps - Math.round(steps)) < 1e-9) el.value = v;
+  }
+  // The seed of the random draws: the address's, or a new one. It is a field of the page and a part
+  // of the address, so that a link to the page shows the same scenarios.
+  const SEED = /^\d{1,15}$/;
+  const randomSeed = () => String(1 + Math.floor(Math.random() * 999999));
+  let seed;
+  function setSeed(s) {
+    seed = String(BigInt(s));   // without leading zeros
+    $("seed").value = seed;
+    ex.seed(BigInt(seed));
+  }
+  setSeed(SEED.test(params.get("seed") ?? "") ? params.get("seed") : randomSeed());
+  // the scenario of the third row, by the rank of its liability value
+  {
+    const v = Number(params.get("rank"));
+    if (Number.isInteger(v) && v >= 1 && v <= N_SCENARIOS) $("rank").value = v;
+  }
+  const saveState = () => writeHash({ gtd: inputs.gtd.value, mean: inputs.mean.value, vol: inputs.vol.value, seed, rank: $("rank").value });
+
+  /** Run the model for the sliders' values, and read its results from the module. */
+  function compute() {
+    const g = inputs.gtd.value / 100, m = inputs.mean.value / 100, v = inputs.vol.value / 100;
+    const r = { gtd: g, best: ex.simulate(g, m, v), liab: [], x: [], y: [], alphas: [], measures: [] };
+    for (let i = 1; i <= N_SCENARIOS; i++) r.liab.push(ex.liab_value(i));
+    for (let i = 1; i <= N_GRID; i++) { r.x.push(ex.density_x(i)); r.y.push(ex.density_y(i)); }
+    for (let i = 1; i <= N_ALPHA; i++) r.alphas.push(ex.alpha(i));
+    for (let k = 1; k <= SERIES.length; k++) {
+      const row = [];
+      for (let i = 1; i <= N_ALPHA; i++) row.push(ex.measure(k, i));
+      r.measures.push(row);
+    }
+    // the lines of the measures of α
+    r.curveAlphas = [];
+    for (let i = 1; i <= N_CURVE; i++) r.curveAlphas.push(ex.curve_alpha(i));
+    r.curves = [1, 2, 3].map((k) => r.curveAlphas.map((_, i) => ex.curve(k, i + 1)));
+    // the scenarios in the order of their liability values, and the range of all their years' rates and
+    // cash flows, so that the plots of one scenario keep their axes from one scenario to the next
+    r.order = r.liab.map((_, i) => i + 1).sort((a, b) => r.liab[a - 1] - r.liab[b - 1]);
+    // and each year's cash flow on average over the scenarios, to compare one scenario's with
+    r.rates = [Infinity, -Infinity];
+    r.maxFlow = 0;
+    r.meanFlow = new Array(N_YEARS).fill(0);
+    for (let i = 1; i <= N_SCENARIOS; i++) {
+      for (let j = 1; j <= N_YEARS; j++) {
+        const rate = ex.path_rate(j, i), cf = ex.path_cf(j, i);
+        r.rates = [Math.min(r.rates[0], rate), Math.max(r.rates[1], rate)];
+        r.maxFlow = Math.max(r.maxFlow, cf);
+        r.meanFlow[j - 1] += cf / N_SCENARIOS;
+      }
+    }
+    return r;
+  }
+
+  /** The years of the scenario with the rank `rank` of `r`: what the model has for each. */
+  function scenario(r, rank) {
+    const i = r.order[rank - 1], years = [];
+    for (let j = 1; j <= N_YEARS; j++) {
+      const rate = ex.path_rate(j, i), cf = ex.path_cf(j, i), df = ex.path_df(j, i);
+      years.push({ year: j, rate, lapse: ex.path_lapse(j, i), inforce: ex.path_inforce(j, i),
+                   av: ex.path_av(j, i), cf, df, pv: cf * df });
+    }
+    return { rank, value: r.liab[i - 1], years };
+  }
+
+  /**
+   * The fixed range of the notebook's plots (50 to 150, a tick every 25) while the values are in it,
+   * so that a slider moves the curves and not the axis; otherwise a range that holds them, ending on ticks.
+   */
+  function liabilityAxis(lo, hi) {
+    if (lo >= 50 && hi <= 150) return linearAxis(50, 150, 25);
+    const step = niceStep(hi - lo, 5);
+    return linearAxis(Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step, step);
+  }
+
+  // ---------- the plots ----------
+  function drawDensity(r) {
+    // the range of the curve, without the tails where it is under 1% of its peak
+    const peak = Math.max(...r.y);
+    const body = r.x.filter((_, i) => r.y[i] > 0.01 * peak);
+    const xa = liabilityAxis(body[0], body[body.length - 1]);
+    const f = frame($("density"), PLOT_HEIGHT, { x: xa, y: axisFromZero(peak, 4), xTitle: "Liability value", yTitle: "Density" });
+    const d = linePath(r.x.map((v, i) => [f.x(v), f.y(r.y[i])]));
+    const area = svg("path", { class: "area", d: `M${f.x(r.x[0])},${f.y(0)}L${d.slice(1)}L${f.x(r.x[N_GRID - 1])},${f.y(0)}Z` }, f.marks);
+    area.style.fill = "var(--series-1)";
+    svg("path", { class: "line", d }, f.marks).style.stroke = "var(--series-1)";
+
+    // the one direct label: the mean of the outcomes (the best estimate liability)
+    const bx = f.x(r.best), right = bx < f.w * 0.62;
+    svg("line", { class: "marker", x1: bx, x2: bx, y1: f.m.t - 4, y2: f.h - f.m.b }, f.marks);
+    svg("text", { class: "note", x: bx + (right ? 6 : -6), y: f.m.t + 6, "text-anchor": right ? "start" : "end" }, $("density"))
+      .textContent = "Mean " + r.best.toFixed(2);
+    $("density").appendChild(f.top);
+
+    // the readout steps along the points of the curve that are in the plot
+    const shown = r.x.map((_, i) => i).filter((i) => r.x[i] >= xa.range[0] && r.x[i] <= xa.range[1]);
+    hover($("density"), $("density-tip"), f, shown.map((i) => f.x(r.x[i])), (j, layer, tip) => {
+      const i = shown[j];
+      svg("circle", { class: "dot", cx: f.x(r.x[i]), cy: f.y(r.y[i]), r: 5 }, layer).style.fill = "var(--series-1)";
+      html("div", "tip-head", "Liability value " + r.x[i].toFixed(1), tip);
+      tipRow(tip, { color: "var(--series-1)" }, r.y[i].toFixed(4), "density");
+      return f.y(r.y[i]);
+    }, shown.indexOf(r.y.indexOf(peak)));
+  }
+
+  /**
+   * Places for labels that want to be at `ys` (pixels) and need `gap` between them, in `lo` to `hi`:
+   * labels that are too close move apart about their mean, and keep their order.
+   */
+  function spread(ys, gap, lo, hi) {
+    const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
+    const blocks = [];   // runs of labels a gap apart: the first one's place, and how many
+    for (const i of order) {
+      blocks.push({ at: ys[i], n: 1, sum: ys[i] });
+      for (let b = blocks.length - 1; b > 0 && blocks[b - 1].at + blocks[b - 1].n * gap > blocks[b].at; b--) {
+        const p = blocks[b - 1], q = blocks.pop();
+        p.sum += q.sum - q.n * p.n * gap;   // the sum of what each label's place makes the first one's
+        p.n += q.n;
+        p.at = p.sum / p.n;
+      }
+    }
+    const out = [];
+    let floor = lo, n = 0;
+    for (const b of blocks) {
+      const at = Math.max(floor, Math.min(hi - (b.n - 1) * gap, b.at));
+      for (let j = 0; j < b.n; j++) out[order[n++]] = at + j * gap;
+      floor = at + b.n * gap;
+    }
+    return out;
+  }
+
+  const textWidth = (() => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    return (text) => {
+      ctx.font = "12px " + getComputedStyle(document.body).fontFamily;
+      return ctx.measureText(text).width;
+    };
+  })();
+
+  function drawMeasures(r) {
+    const el = $("measures");
+    const sorted = [...r.liab].sort((a, b) => a - b);
+    const values = [...LINES.flatMap((s) => r.measures[s.k]).filter(Number.isFinite), sorted[0], sorted[N_SCENARIOS - 1]];
+    // the lines' names at their ends, where the plot has the room; the legend has them where it has not
+    const labelWidth = Math.ceil(Math.max(...LINES.map((s) => textWidth(s.name))));
+    const direct = el.parentNode.getBoundingClientRect().width >= 520 + labelWidth;
+    const f = frame(el, PLOT_HEIGHT, { x: linearAxis(0, 1, 0.25), y: liabilityAxis(Math.min(...values), Math.max(...values)),
+                                       xTitle: "Quantile (α)", yTitle: "Liability value", right: direct ? labelWidth + 56 : 16 });
+    legend($("legend"), direct ? KINDS : LINES);
+    {
+      const li = html("li", null, null, $("legend"));
+      const key = svg("svg", { class: "key", viewBox: "0 0 18 8", "aria-hidden": "true" }, li);
+      svg("circle", { class: "outcome", cx: 9, cy: 4, r: 2.5 }, key);
+      li.appendChild(document.createTextNode("one of the 100 values"));
+    }
+
+    // The outcomes, under the lines: the i-th of n in order is at α = i / n, the share of the outcomes at or
+    // under it, which is where VaR(α) is that outcome. They are not in the clipped group, which would cut
+    // the last one in half.
+    const dots = svg("g", {}, el);
+    el.insertBefore(dots, f.marks);
+    const radius = f.w - f.m.l - f.m.r >= 500 ? 2.5 : 1.75;
+    sorted.forEach((v, i) => svg("circle", { class: "outcome", cx: f.x((i + 1) / N_SCENARIOS), cy: f.y(v), r: radius }, dots));
+    // the scenario of the next row has a ring, over the lines; a click picks the one nearest in α
+    const rank = Number($("rank").value);
+    svg("circle", { class: "ring", cx: f.x(rank / N_SCENARIOS), cy: f.y(sorted[rank - 1]), r: radius + 4 }, svg("g", {}, el));
+    el.onclick = (e) => {
+      const a = (e.clientX - el.getBoundingClientRect().left - f.x(0)) / (f.x(1) - f.x(0));
+      $("rank").value = Math.max(1, Math.min(N_SCENARIOS, Math.round(a * N_SCENARIOS)));
+      $("rank").dispatchEvent(new Event("input"));
+    };
+
+    for (const s of [...LINES.filter((s) => s.level), ...LINES.filter((s) => !s.level)]) {
+      const points = s.curve ? r.curveAlphas.map((a, i) => [f.x(a), f.y(r.curves[s.curve - 1][i])])
+                             : r.alphas.map((a, i) => [f.x(a), f.y(r.measures[s.k][i])]);
+      const p = svg("path", { class: "line", d: linePath(points) }, f.marks);
+      p.style.stroke = s.color;
+      if (s.width) p.style.strokeWidth = s.width;
+      if (s.dash) p.setAttribute("stroke-dasharray", s.dash);
+    }
+
+    if (direct) {
+      const last = r.alphas.length - 1, xEnd = f.x(r.alphas[last]), xKey = f.w - f.m.r + 28;
+      const ends = LINES.map((s) => f.y(r.measures[s.k][last]));
+      const at = spread(ends, 17, f.m.t + 4, f.h - f.m.b - 4);
+      const labels = svg("g", {}, el);
+      LINES.forEach((s, j) => {
+        // a hairline from the line's end to its name, which has the line's key before it
+        svg("path", { class: "leader", d: `M${xEnd + 5},${ends[j]}L${xKey - 10},${at[j]}H${xKey - 4}` }, labels);
+        const key = svg("line", { x1: xKey, x2: xKey + 18, y1: at[j], y2: at[j], "stroke-width": s.width || 2, "stroke-linecap": "round" }, labels);
+        key.style.stroke = s.color;
+        if (s.dash) key.setAttribute("stroke-dasharray", s.dash);
+        svg("text", { class: "note", x: xKey + 24, y: at[j], "dominant-baseline": "middle" }, labels).textContent = s.name;
+      });
+    }
+    el.appendChild(f.top);
+
+    hover(el, $("measures-tip"), f, r.alphas.map(f.x), (i, layer, tip) => {
+      html("div", "tip-head", "α = " + r.alphas[i], tip);
+      let sum = 0, n = 0;
+      for (const s of LINES) {
+        const v = r.measures[s.k][i];
+        if (!Number.isFinite(v)) continue;
+        svg("circle", { class: "dot", cx: f.x(r.alphas[i]), cy: f.y(v), r: 5 }, layer).style.fill = s.color;
+        tipRow(tip, s, v.toFixed(2), s.name);
+        sum += f.y(v); n++;
+      }
+      return sum / n;
+    }, r.alphas.indexOf(0.9));
+  }
+
+  // ---------- one scenario ----------
+  const percent = (v, d) => (v * 100).toFixed(d) + "%";
+  const yearAxis = { range: [0.5, N_YEARS + 0.5], ticks: ticks(1, N_YEARS, 1), format: String };
+
+  /** An axis in percent that holds 0, the guaranteed rate and all the scenarios' rates, ending on ticks. */
+  function rateAxis(r) {
+    const lo = Math.min(0, r.rates[0] * 100), hi = Math.max(r.gtd * 100, r.rates[1] * 100);
+    const step = niceStep(hi - lo, 5);
+    const a = linearAxis(Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step, step);
+    return { ...a, format: (t) => a.format(t) + "%" };
+  }
+  /** A row of a tooltip: how far a rate is from the guaranteed rate, in points. */
+  function againstRow(tip, rate, gtd) {
+    const d = (rate - gtd) * 100;
+    tipRow(tip, null, Math.abs(d).toFixed(2), "points " + (d < 0 ? "under" : "over") + " the guarantee");
+  }
+
+  function drawRates(r, sc) {
+    const f = frame($("rates"), 240, { x: yearAxis, y: rateAxis(r), xTitle: "Year", yTitle: "Market interest rate" });
+    const pts = sc.years.map((y) => [f.x(y.year), f.y(y.rate * 100)]);
+    const yGtd = f.y(r.gtd * 100);
+
+    // A year has one rate, and what it has over the guaranteed rate adds to the year's lapses: a bar from the
+    // guaranteed rate up to the rate, in the years that have it. The line between the years' rates is the path.
+    const w = Math.max(6, Math.min(28, (f.x(2) - f.x(1)) * 0.5));
+    sc.years.forEach((y, k) => { if (y.rate > r.gtd) bar("bar flow", pts[k][0] - w / 2, w, yGtd, pts[k][1], f.marks); });
+    if (f.y(0) < f.h - f.m.b - 1) svg("line", { class: "baseline", x1: f.m.l, x2: f.w - f.m.r, y1: f.y(0), y2: f.y(0) }, f.marks);
+    svg("line", { class: "marker", x1: f.m.l, x2: f.w - f.m.r, y1: yGtd, y2: yGtd, "stroke-dasharray": "5 4" }, f.marks);
+    svg("path", { class: "line thin", d: linePath(pts) }, f.marks).style.stroke = "var(--series-1)";
+    for (const [x, y] of pts) svg("circle", { class: "dot", cx: x, cy: y, r: 4.5 }, f.marks).style.fill = "var(--series-1)";
+    $("rates").appendChild(f.top);
+
+    hover($("rates"), $("rates-tip"), f, sc.years.map((y) => f.x(y.year)), (j, layer, tip) => {
+      const y = sc.years[j];
+      svg("circle", { class: "dot", cx: f.x(y.year), cy: f.y(y.rate * 100), r: 6 }, layer).style.fill = "var(--series-1)";
+      html("div", "tip-head", "Year " + y.year, tip);
+      tipRow(tip, { color: "var(--series-1)" }, percent(y.rate, 2), "market rate");
+      againstRow(tip, y.rate, r.gtd);
+      tipRow(tip, null, percent(y.lapse, 2), "lapse rate");
+      tipRow(tip, null, percent(y.inforce, 1), "in force at the start");
+      return f.y(y.rate * 100);
+    }, 0);
+  }
+
+  /** The rule of the lapses: the lapse rate of a year against its market rate, with the scenario's years on it. */
+  function drawLapse(r, sc) {
+    const xa = rateAxis(r), [lo, hi] = xa.range;
+    // the rule, from the module, at 80 steps of the range and at the guaranteed rate, where it turns
+    const rates = [...Array.from({ length: 81 }, (_, k) => lo + ((hi - lo) * k) / 80), r.gtd * 100].sort((a, b) => a - b);
+    const rule = rates.map((x) => [x, ex.lapse_curve(x / 100, r.gtd) * 100]);
+    const ya = axisFromZero(Math.max(...rule.map((p) => p[1])), 4);
+    const f = frame($("lapse"), 240, { x: xa, y: { ...ya, format: (t) => ya.format(t) + "%" },
+                                       xTitle: "Market interest rate of the year", yTitle: "Lapse rate" });
+    const xGtd = f.x(r.gtd * 100);
+    svg("line", { class: "marker", x1: xGtd, x2: xGtd, y1: f.m.t - 4, y2: f.h - f.m.b, "stroke-dasharray": "5 4" }, f.marks);
+    svg("path", { class: "line", d: linePath(rule.map(([x, y]) => [f.x(x), f.y(y)])) }, f.marks).style.stroke = "var(--text-secondary)";
+    // the scenario's years, from the lowest rate to the highest; they are not in the clipped group, which
+    // would cut one at an end of the range
+    const years = [...sc.years].sort((a, b) => a.rate - b.rate);
+    const dots = svg("g", {}, $("lapse"));
+    for (const y of years) svg("circle", { class: "dot", cx: f.x(y.rate * 100), cy: f.y(y.lapse * 100), r: 4.5 }, dots).style.fill = "var(--series-1)";
+    $("lapse").appendChild(f.top);
+
+    hover($("lapse"), $("lapse-tip"), f, years.map((y) => f.x(y.rate * 100)), (j, layer, tip) => {
+      const y = years[j];
+      svg("circle", { class: "dot", cx: f.x(y.rate * 100), cy: f.y(y.lapse * 100), r: 6 }, layer).style.fill = "var(--series-1)";
+      html("div", "tip-head", "Year " + y.year, tip);
+      tipRow(tip, null, percent(y.rate, 2), "market rate");
+      againstRow(tip, y.rate, r.gtd);
+      tipRow(tip, { color: "var(--series-1)" }, percent(y.lapse, 2), "lapse rate");
+      return f.y(y.lapse * 100);
+    }, years.length - 1);
+  }
+
+  /** A bar from the baseline `y0` up to `y1`, with a round end. */
+  function bar(cls, x, w, y0, y1, parent) {
+    const c = Math.max(0, Math.min(4, w / 2, y0 - y1));
+    return svg("path", { class: cls, d: `M${x},${y0}V${y1 + c}Q${x},${y1} ${x + c},${y1}H${x + w - c}Q${x + w},${y1} ${x + w},${y1 + c}V${y0}Z` }, parent);
+  }
+
+  function drawFlows(r, sc) {
+    const f = frame($("flows"), 240, { x: yearAxis, y: axisFromZero(r.maxFlow, 4), xTitle: "Year", yTitle: "Cash flow" });
+    // two bars a year, side by side: the scenario's cash flow, and the average of the 100 scenarios'
+    const w = Math.max(3, Math.min(18, (f.x(2) - f.x(1)) * 0.36)), y0 = f.y(0);
+    for (const y of sc.years) {
+      bar("bar", f.x(y.year) - w - 1, w, y0, f.y(y.cf), f.marks);
+      bar("bar mean", f.x(y.year) + 1, w, y0, f.y(r.meanFlow[y.year - 1]), f.marks);
+    }
+    $("flows").appendChild(f.top);
+
+    hover($("flows"), $("flows-tip"), f, sc.years.map((y) => f.x(y.year)), (j, layer, tip) => {
+      const y = sc.years[j], mean = r.meanFlow[j];
+      html("div", "tip-head", "Year " + y.year, tip);
+      tipRow(tip, null, y.cf.toFixed(2), "this scenario");
+      tipRow(tip, null, mean.toFixed(2), "average of the 100 scenarios");
+      return f.y(Math.max(y.cf, mean));
+    }, N_YEARS - 1);
+  }
+
+  function drawScenarioTable(sc) {
+    const t = $("scenario-table");
+    t.replaceChildren();
+    const head = html("tr", null, null, html("thead", null, null, t));
+    for (const name of ["Year", "Interest rate", "Lapse rate", "In force at the start", "Account value", "Cash flow", "Discount factor", "Present value"])
+      html("th", null, name, head).scope = "col";
+    const body = html("tbody", null, null, t);
+    for (const y of sc.years) {
+      const row = html("tr", null, null, body);
+      html("th", null, y.year, row).scope = "row";
+      for (const v of [percent(y.rate, 2), percent(y.lapse, 2), percent(y.inforce, 1), y.av.toFixed(2), y.cf.toFixed(2), y.df.toFixed(4), y.pv.toFixed(2)])
+        html("td", null, v, row);
+    }
+    const foot = html("tr", null, null, html("tfoot", null, null, t));
+    const th = html("th", null, "Liability value", foot);
+    th.scope = "row";
+    th.colSpan = 7;
+    html("td", null, sc.value.toFixed(2), foot);
+  }
+
+  function drawScenario(r) {
+    const sc = scenario(r, Number($("rank").value));
+    $("rank-out").textContent = sc.rank + " of " + N_SCENARIOS;
+    $("scenario-value").textContent = sc.value.toFixed(2);
+    drawRates(r, sc);
+    drawLapse(r, sc);
+    drawFlows(r, sc);
+    return sc;
+  }
+
+  function drawTable(r) {
+    const t = $("table");
+    t.querySelector("thead")?.remove();
+    t.querySelector("tbody")?.remove();
+    const head = html("tr", null, null, html("thead", null, null, t));
+    html("th", null, "Risk measure", head).scope = "col";
+    for (const a of r.alphas) html("th", null, "α = " + a, head).scope = "col";
+    const body = html("tbody", null, null, t);
+    SERIES.forEach((s, k) => {
+      const row = html("tr", null, null, body);
+      const th = html("th", null, null, row);
+      th.scope = "row";
+      const label = html("span", null, null, th);
+      if (s.color) lineKey(s, label); else html("i", "key", null, label);
+      label.appendChild(document.createTextNode(s.name));
+      for (const v of r.measures[k]) html("td", null, Number.isFinite(v) ? v.toFixed(2) : "–", row);
+    });
+  }
+
+  // the keys of the three plots of one scenario
+  {
+    const entry = (el, key, text) => { const li = html("li", null, null, el); key(li); li.appendChild(document.createTextNode(text)); };
+    const dotKey = (li) => {
+      const key = svg("svg", { class: "key", viewBox: "0 0 18 8", "aria-hidden": "true" }, li);
+      svg("circle", { cx: 9, cy: 4, r: 3.5 }, key).style.fill = "var(--series-1)";
+    };
+    const dashKey = (li) => lineKey({ color: "var(--text-secondary)", width: 1, dash: true }, li);
+    entry($("rates-legend"), (li) => lineKey({ color: "var(--series-1)" }, li), "market interest rate");
+    entry($("rates-legend"), dashKey, "guaranteed rate");
+    entry($("rates-legend"), (li) => html("i", "swatch light", null, li), "excess, which adds to the lapses");
+    entry($("lapse-legend"), (li) => lineKey({ color: "var(--text-secondary)" }, li), "lapse rate of a year");
+    entry($("lapse-legend"), dashKey, "guaranteed rate");
+    entry($("lapse-legend"), dotKey, "the scenario's 10 years");
+    entry($("flows-legend"), (li) => html("i", "swatch", null, li), "this scenario");
+    entry($("flows-legend"), (li) => html("i", "swatch mean", null, li), "average of the 100 scenarios");
+  }
+
+  let last;
+  function draw() { drawDensity(last); drawMeasures(last); drawScenario(last); }
+  function update() {
+    for (const k in inputs) $(k + "-out").textContent = (k === "vol" ? Number(inputs[k].value).toFixed(2) : inputs[k].value) + "%";
+    last = compute();
+    $("best-estimate").textContent = last.best.toFixed(2);
+    draw();
+    drawTable(last);
+    drawScenarioTable(scenario(last, Number($("rank").value)));
+  }
+  // another scenario of the same run: nothing to compute again
+  $("rank").addEventListener("input", () => {
+    drawMeasures(last);
+    drawScenarioTable(drawScenario(last));
+    saveState();
+  });
+
+  for (const k in inputs) inputs[k].addEventListener("input", () => { update(); saveState(); });
+  $("resample").addEventListener("click", () => { setSeed(randomSeed()); update(); saveState(); });
+  $("seed").addEventListener("change", () => {
+    const v = $("seed").value.trim();
+    if (!SEED.test(v)) { $("seed").value = seed; return; }   // not a seed: the field shows the one in use again
+    setSeed(v);
+    update();
+    saveState();
+  });
+  {
+    const redraw = new ResizeObserver(() => { if (last) draw(); });
+    redraw.observe($("density-chart"));
+    redraw.observe($("measures-chart"));
+    redraw.observe($("rates-chart"));
+    redraw.observe($("lapse-chart"));
+    redraw.observe($("flows-chart"));
+  }
+
+  update();
+  saveState();
+  document.documentElement.dataset.ready = "1";
+
+  // how long a run takes here: the model alone, without reading the results or drawing
+  {
+    const g = inputs.gtd.value / 100, m = inputs.mean.value / 100, v = inputs.vol.value / 100;
+    $("timing").textContent = timeOf(() => ex.simulate(g, m, v)).toFixed(2) + " ms";
+  }
+})();
+</script>
+</body>
+</html>

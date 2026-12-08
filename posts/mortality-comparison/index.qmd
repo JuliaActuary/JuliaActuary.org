@@ -1,7 +1,7 @@
 ---
 title: "Interactive Mortality Comparison Tool"
 description: "Compare the rates, the life expectancy and the rate ratios of any two mortality tables, in your browser."
-categories: [experience-analysis,mortalitytables]
+categories: [experience-analysis,mortalitytables,wasm]
 image: preview.png
 image-alt: "Plots of two mortality tables: rates by duration, life expectancy by issue age, and contours of the ratio of their rates."
 resources:
