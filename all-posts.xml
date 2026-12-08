@@ -10,7 +10,353 @@
 <atom:link href="https://JuliaActuary.org/all-posts.xml" rel="self" type="application/rss+xml"/>
 <description>Tutorials, articles, and updates from JuliaActuary.</description>
 <generator>quarto-1.9.16</generator>
-<lastBuildDate>Sun, 11 Oct 2026 06:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sun, 06 Dec 2026 07:00:00 GMT</lastBuildDate>
+<item>
+  <title>Interactive Risk Measures Demonstration</title>
+  <link>https://JuliaActuary.org/posts/risk-measures/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>This tool projects an insurance liability for 10 years across 100 interest rate scenarios. It shows the best estimate liability, the distribution of the outcomes, and a variety of <a href="https://docs.juliaactuary.org/ActuaryUtilities/stable/risk_measures/">risk measures</a> of <a href="../../packages.html#actuaryutilities.jl">ActuaryUtilities.jl</a>. Change the product’s guaranteed rate, the mean of the market’s interest rate and its volatility, and see the effect on each measure. It runs in your browser, with nothing to install. The address of this page keeps your choices and the seed of the random scenarios, so a link to it shows the same results.</p>
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+<div class="column-screen-inset">
+<iframe id="risk-tool" src="tool.html" title="Risk measures demonstration" style="width: 100%; height: 1000px; border: 0; display: block;"></iframe>
+</div>
+<p>The tool is also <a href="tool.html" target="_blank">a page of its own</a>, which follows your system’s light or dark setting.</p>
+<section id="how-it-works" class="level2">
+<h2 class="anchored" data-anchor-id="how-it-works">How it works</h2>
+<p>The product is a single premium of 100, in an account that grows at the guaranteed rate for 10 years. A scenario is a path of the market’s interest rate: a random walk that starts from the mean rate and takes a normal step each year. Each year, some policyholders lapse and take their account value. The lapse rate is 2% in any year, and it is higher when the market pays more than the guarantee, by twice the excess of the market rate over the guaranteed rate. Those who remain take their account value at the end of year 10. A scenario’s liability value is the present value of its cash flows at its own interest rates.</p>
+<p>This is the whole model, with the tool’s first values of the three sliders:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">using</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">ActuaryUtilities</span>, <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Statistics</span></span>
+<span id="cb1-2"></span>
+<span id="cb1-3">gtd_rate <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.04</span>       <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the product's guaranteed rate</span></span>
+<span id="cb1-4">mean_rate <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.04</span>      <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the mean of the market's interest rate</span></span>
+<span id="cb1-5">volatility <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.005</span>    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the standard deviation of a year's change in the rate</span></span>
+<span id="cb1-6"></span>
+<span id="cb1-7"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 10 years of rates in each of 100 scenarios: a random walk from the mean rate</span></span>
+<span id="cb1-8">rate_paths <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> mean_rate <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.+</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">cumsum</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">randn</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.*</span> volatility; dims<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb1-9">discount_factors <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">exp</span>.(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">-cumsum</span>(rate_paths; dims<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>))</span>
+<span id="cb1-10"></span>
+<span id="cb1-11"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the share of the policies in force that lapse in a year</span></span>
+<span id="cb1-12"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">lapse_rate</span>(rate) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.02</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0</span>, rate <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> gtd_rate))</span>
+<span id="cb1-13"></span>
+<span id="cb1-14"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the cash flows of each scenario, for an account of 100 at the start</span></span>
+<span id="cb1-15"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">product_cf</span>(rate_paths)</span>
+<span id="cb1-16">    out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">similar</span>(rate_paths)</span>
+<span id="cb1-17">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> (i, path) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">enumerate</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">eachcol</span>(rate_paths))</span>
+<span id="cb1-18">        av <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100.0</span></span>
+<span id="cb1-19">        inforce <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span></span>
+<span id="cb1-20">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> (j, rate) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">enumerate</span>(path)</span>
+<span id="cb1-21">            av <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">exp</span>(gtd_rate)              <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># growth at the guaranteed rate</span></span>
+<span id="cb1-22">            lapse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">lapse_rate</span>(rate) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> inforce</span>
+<span id="cb1-23">            out[j, i] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> lapse <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> av           <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># lapses are paid the account value</span></span>
+<span id="cb1-24">            inforce <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-=</span> lapse</span>
+<span id="cb1-25">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">end</span></span>
+<span id="cb1-26">        out[<span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">end</span>, i] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+=</span> inforce <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> av          <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># maturity: the rest take theirs</span></span>
+<span id="cb1-27">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">end</span></span>
+<span id="cb1-28">    out</span>
+<span id="cb1-29"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">end</span></span>
+<span id="cb1-30"></span>
+<span id="cb1-31">cfs <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">product_cf</span>(rate_paths)</span>
+<span id="cb1-32"></span>
+<span id="cb1-33"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># a liability value for each scenario, and their mean: the best estimate liability</span></span>
+<span id="cb1-34">liab_values <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">vec</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sum</span>(discount_factors <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.*</span> cfs; dims<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>))</span>
+<span id="cb1-35"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">mean</span>(liab_values)</span></code></pre></div></div>
+<p>The liability is worth about 100 when the guaranteed rate is the mean market rate. The high outcomes are the scenarios in which rates fall, where the guarantee is worth more than what the market pays. Lapses matter less: those who lapse take what their account holds, so a lapse changes when a payment is made more than what it is worth. The model has no assets, so it does not show the loss an insurer has when policyholders lapse after rates rise, and it must sell bonds for less than it paid.</p>
+<p>The measures are then functions of the 100 liability values:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">VaR</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.9</span>)(liab_values)               <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the outcome at the 90th percentile</span></span>
+<span id="cb2-2"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">CTE</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.9</span>)(liab_values)               <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the mean of the worst 10% of the outcomes</span></span>
+<span id="cb2-3"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">WangTransform</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.9</span>)(liab_values)     <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># distortion risk measures</span></span>
+<span id="cb2-4"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ProportionalHazard</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)(liab_values)</span>
+<span id="cb2-5"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">DualPower</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)(liab_values)</span>
+<span id="cb2-6">RiskMeasures.<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Expectation</span>()(liab_values)</span></code></pre></div></div>
+<p>The calculation is Julia code: the cells of the reference notebook below, with the risk measures of ActuaryUtilities.jl, compiled to WebAssembly by <a href="https://github.com/JuliaWASM/WasmCodegen.jl">WasmCodegen.jl</a>. There is no server and no Julia runtime behind the page. The code that is compiled, with its build steps, is in <a href="https://github.com/JuliaActuary/JuliaActuary.org/tree/master/posts/risk-measures/_tool">the site’s repository</a>.</p>
+<p>The tool is built with ActuaryUtilities 6. That version computes the measures of a sample exactly, and its <code>VaR(α)</code> is one of the outcomes: the lowest one that has at least the share α of the outcomes at or under it. So the plot’s <code>VaR(α)</code> line is at or a little under its quantile line, which interpolates between two outcomes.</p>
+</section>
+<section id="the-reference-notebook" class="level2">
+<h2 class="anchored" data-anchor-id="the-reference-notebook">The reference notebook</h2>
+<p>The tool comes from a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook, which has the same model with all of its code to read and change:</p>
+<ul>
+<li>Download <a href="https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl">RiskMeasuresDemo.jl</a> (save the link’s target as a file).</li>
+<li><a href="https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/RiskMeasuresDemo.jl">View it on GitHub</a>.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>How the tool on this page differs from the notebook
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Both run the same model. They differ in where the code runs and in what you can change.</p>
+<p><strong>The tool on this page</strong> is the notebook’s calculation, compiled ahead of time to WebAssembly and put in the page.</p>
+<ul>
+<li>It runs in your browser as soon as the page opens, with no Julia to install.</li>
+<li>You can change the inputs, but not the code.</li>
+<li>Its sliders keep the same 100 random draws, so that a change in the results is the slider’s effect. The draws come from a seed that you can set, or replace with a random one. In the notebook, a change of the mean rate or of the volatility draws new ones.</li>
+<li>It computes the measures at nine levels of α: the notebook’s six, and 0.8, 0.925 and 0.975 between them.</li>
+<li>It shows one scenario in detail: the interest rates, the lapse rate against the market rate, the cash flows and the discounting that give its liability value.</li>
+<li>Its plots are drawn by the page, not by a Julia plotting package. The comparison plot shows the 100 liability values as dots, in place of the notebook’s line for the quantile of the outcomes, which is nearly the <code>VaR</code> line. The table of the measures’ values has both.</li>
+</ul>
+<p><strong>The notebook</strong> is a Julia file that you run on your own computer with Pluto.</p>
+<ul>
+<li>It needs Julia, and its first run downloads its packages.</li>
+<li>Every cell of code is there to read and to edit, and the results update when you change one.</li>
+<li>It is the place to start if you want to change the product, the scenarios or the measures.</li>
+</ul>
+</div>
+</div>
+</div>
+<p>The notebook pins ActuaryUtilities 5.0, whose results differ a little from version 6’s: by up to about 1% for <code>VaR</code> with 100 scenarios, and by much less for the other measures. To run it:</p>
+<ol type="1">
+<li>Open a Julia REPL and copy and paste the following:</li>
+</ol>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># install these dependencies</span></span>
+<span id="cb3-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Pkg;</span> Pkg.add("Pluto")</span>
+<span id="cb3-3"></span>
+<span id="cb3-4"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># use and start Pluto</span></span>
+<span id="cb3-5"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">using</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Pluto;</span> Pluto.run()</span></code></pre></div></div>
+<ol start="2" type="1">
+<li>In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:</li>
+</ol>
+<pre><code>https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl</code></pre>
+
+
+</section>
+
+ ]]></description>
+  <category>actuaryutilities</category>
+  <category>risk</category>
+  <category>modeling</category>
+  <category>wasm</category>
+  <guid>https://JuliaActuary.org/posts/risk-measures/</guid>
+  <pubDate>Sun, 06 Dec 2026 07:00:00 GMT</pubDate>
+  <media:content url="https://JuliaActuary.org/posts/risk-measures/preview.png" medium="image" type="image/png" height="56" width="144"/>
+</item>
 <item>
   <title>FinanceModels 7, ActuaryUtilities 6, MortalityTables 3, FinanceCore 3 and LifeContingencies 3</title>
   <dc:creator>Alec Loudenback</dc:creator>
@@ -18069,8 +18415,9 @@ font-style: inherit;">Pluto;</span> Pluto.run()                        </span></
  ]]></description>
   <category>modeling</category>
   <category>scenario-generator</category>
+  <category>wasm</category>
   <guid>https://JuliaActuary.org/posts/academy-generator-rates/</guid>
-  <pubDate>Mon, 07 Dec 2026 06:04:10 GMT</pubDate>
+  <pubDate>Tue, 08 Dec 2026 02:46:05 GMT</pubDate>
   <media:content url="https://JuliaActuary.org/posts/academy-generator-rates/preview.png" medium="image" type="image/png" height="60" width="144"/>
 </item>
 <item>
@@ -27868,52 +28215,304 @@ Use `describe(chains)` for summary statistics and quantiles.</code></pre>
   <title>Interactive Cashflow Analysis with ActuaryUtilities.jl</title>
   <link>https://JuliaActuary.org/posts/cashflow-interactive/</link>
   <description><![CDATA[ 
-
-
-
-
-
-<p>Scroll down below the sample video to see how to run it.</p>
-<p><img src="https://JuliaActuary.org/posts/cashflow-interactive/demo.gif" class="img-fluid" alt="Recording of a Pluto notebook adjusting cashflows and displaying valuation results."></p>
-<p>The recording above shows a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook demonstrating some of the basic cashflow-oriented features in <code>ActuaryUtilities.jl</code> and <code>FinanceModels.jl</code>.</p>
-<p>The linked Pluto notebook pins ActuaryUtilities 5.0 and FinanceModels 4.13 in its embedded environment. For ActuaryUtilities 6 and FinanceModels 7, see the <a href="../../packages.html#actuaryutilities.jl">current cashflow and sensitivity examples</a> and <a href="https://docs.juliaactuary.org/ActuaryUtilities/stable/upgrade/">upgrade guide</a>.</p>
-<section id="instructions-to-run" class="level2">
-<h2 class="anchored" data-anchor-id="instructions-to-run">Instructions to Run</h2>
-<p>Because JuliaActuary doesn’t have an active server to run this on, you have to run it locally. Assuming that you already have Julia installed but still need to install Pluto notebooks:</p>
+<p>This tool has two examples of cashflow analysis with <a href="../../packages.html#actuaryutilities.jl">ActuaryUtilities.jl</a> and <a href="../../packages.html#financemodels.jl">FinanceModels.jl</a>: the price, the durations and the convexity of a bond, and the rates of return and the breakeven times of two projects. Change the bond, the rates and the market value, and see the effect on each result. It runs in your browser, with nothing to install. The address of this page keeps your choices, so a link to it shows the same analysis.</p>
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+<div class="column-screen-inset">
+<iframe id="cashflow-tool" src="tool.html" style="width: 100%; height: 1950px; border: 0; display: block;" title="Cashflow analysis tool"></iframe>
+</div>
+<p>The tool is also <a href="tool.html" target="_blank">a page of its own</a>, which follows your system’s light or dark setting.</p>
+<section class="level2" id="how-it-works">
+<h2 class="anchored" data-anchor-id="how-it-works">How it works</h2>
+<p>The bond is a vector of cashflows and a vector of their times. Its yield is a typed rate, which carries its compounding:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">using</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">ActuaryUtilities</span>, <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">FinanceModels</span></span>
+<span id="cb1-2"></span>
+<span id="cb1-3">yield_to_maturity <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Periodic</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.12</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)      <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 12%, compounded twice a year</span></span>
+<span id="cb1-4">times <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">collect</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">20</span>)</span>
+<span id="cb1-5">bond_cfs <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [t <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">20</span> ? <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">106.0</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6.0</span> for t <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> times]</span>
+<span id="cb1-6"></span>
+<span id="cb1-7"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">present_value</span>(yield_to_maturity, bond_cfs, times)          <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 100.0</span></span>
+<span id="cb1-8"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">duration</span>(yield_to_maturity, bond_cfs, times)               <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 7.52 (modified)</span></span>
+<span id="cb1-9"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">duration</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Macaulay</span>(), yield_to_maturity, bond_cfs, times)   <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 7.97</span></span>
+<span id="cb1-10"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">duration</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">DV01</span>(), yield_to_maturity, bond_cfs, times)       <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 0.0752</span></span>
+<span id="cb1-11"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">convexity</span>(yield_to_maturity, bond_cfs, times)              <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 94.81</span></span>
+<span id="cb1-12"></span>
+<span id="cb1-13"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># the value and its sensitivities at once</span></span>
+<span id="cb1-14"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sensitivities</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">SecondOrder</span>(), yield_to_maturity, bond_cfs, times)</span></code></pre></div></div>
+<p>The market yield is the internal rate of return of the bond’s cashflows with its new value as the price. <code>irr</code> returns an annual effective rate, which converts to the bond’s convention:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">convert</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Periodic</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>), <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">irr</span>([<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">85</span>; bond_cfs], [<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>; times]))     <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Periodic(0.1429, 2)</span></span></code></pre></div></div>
+<p>The tool compares that yield with two estimates from the duration <img src="https://latex.codecogs.com/png.latex?D"> and the convexity <img src="https://latex.codecogs.com/png.latex?C"> at the yield to maturity, for a change in value of <img src="https://latex.codecogs.com/png.latex?%5CDelta%20P%20/%20P">: the first-order one, <img src="https://latex.codecogs.com/png.latex?%5CDelta%20y%20%5Capprox%20-%5Cfrac%7B%5CDelta%20P%20/%20P%7D%7BD%7D">, and the second-order one, which solves <img src="https://latex.codecogs.com/png.latex?%5CDelta%20P%20/%20P%20%5Capprox%20-D%5C,%5CDelta%20y%20+%20%5Cfrac%7BC%7D%7B2%7D%5C,%5CDelta%20y%5E2">.</p>
+<p>For the projects, <code>irr(project)</code> and <code>breakeven(rate, project, times)</code> take the cashflows as they are. The yield does not have to be a flat rate: <code>present_value</code> and <code>duration</code> also take a curve of FinanceModels.jl, here one fitted to zero coupon yields.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1">project_A <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb3-2"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">irr</span>(project_A)                               <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Periodic(0.1401, 1)</span></span>
+<span id="cb3-3"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">breakeven</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.05</span>, project_A, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>)              <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 4</span></span>
+<span id="cb3-4"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">present_value</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.05</span>, project_A, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>)          <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 2.30</span></span>
+<span id="cb3-5"></span>
+<span id="cb3-6">spot_rates <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> [<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.06</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.08</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0975</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1085</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1145</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1168</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1178</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1187</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1187</span>]</span>
+<span id="cb3-7">quotes <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ZCBYield</span>.(spot_rates, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">9</span>)</span>
+<span id="cb3-8">curve <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fit</span>(Spline.<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Linear</span>(), quotes, Fit.<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">Bootstrap</span>())</span>
+<span id="cb3-9"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">present_value</span>(curve, project_A, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span>)         <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 1.04</span></span></code></pre></div></div>
+<p>The calculation is Julia code: the cells of the reference notebook below, compiled to WebAssembly by <a href="https://github.com/JuliaWASM/WasmCodegen.jl">WasmCodegen.jl</a>. There is no server and no Julia runtime behind the page. The code that is compiled, with its build steps, is in <a href="https://github.com/JuliaActuary/JuliaActuary.org/tree/master/posts/cashflow-interactive/_tool">the site’s repository</a>.</p>
+<p>The tool and the notebook use ActuaryUtilities 6, FinanceModels 7 and FinanceCore 3. For code written for earlier versions, see the <a href="https://docs.juliaactuary.org/ActuaryUtilities/stable/upgrade/">ActuaryUtilities upgrade guide</a> and the <a href="https://docs.juliaactuary.org/FinanceModels/stable/migration/">FinanceModels migration guide</a>.</p>
+</section>
+<section class="level2" id="the-reference-notebook">
+<h2 class="anchored" data-anchor-id="the-reference-notebook">The reference notebook</h2>
+<p>The tool comes from a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook, which has the same two examples with all of their code to read and change:</p>
+<ul>
+<li>Download <a href="https://raw.githubusercontent.com/JuliaActuary/Learn/master/CashflowAnalysis.jl">CashflowAnalysis.jl</a> (save the link’s target as a file).</li>
+<li><a href="https://github.com/JuliaActuary/Learn/blob/master/CashflowAnalysis.jl">View it on GitHub</a>.</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout" class="callout-header d-flex align-content-center collapsed" data-bs-target=".callout-1-contents" data-bs-toggle="collapse">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>How the tool on this page differs from the notebook
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div class="callout-1-contents callout-collapse collapse" id="callout-1">
+<div class="callout-body-container callout-body">
+<p>Both run the same analysis. They differ in where the code runs and in what you can change.</p>
+<p><strong>The tool on this page</strong> is the notebook’s calculation, compiled ahead of time to WebAssembly and put in the page.</p>
+<ul>
+<li>It runs in your browser as soon as the page opens, with no Julia to install.</li>
+<li>You can change the inputs, but not the code.</li>
+<li>Its curve is fitted when the page is built. The projects’ cashflows and the curve’s quotes are fixed.</li>
+<li>Its plots are drawn by the page, not by a Julia plotting package. It also has a plot of the curve.</li>
+</ul>
+<p><strong>The notebook</strong> is a Julia file that you run on your own computer with Pluto.</p>
+<ul>
+<li>It needs Julia, and its first run downloads its packages.</li>
+<li>Every cell of code is there to read and to edit, and the results update when you change one.</li>
+<li>It is the place to start if you want to analyse your own cashflows or fit your own curve.</li>
+</ul>
+</div>
+</div>
+</div>
+<p>To run the notebook:</p>
 <ol type="1">
 <li>Open a Julia REPL and copy and paste the following:</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb4-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># install these dependencies</span></span>
-<span id="cb1-2"><span class="im" style="color: #00769E;
+<span id="cb4-2"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">import</span> <span class="bu" style="color: null;
 background-color: null;
-font-style: inherit;">Pkg;</span> Pkg.add(["Pluto"]) </span>
-<span id="cb1-3"></span>
-<span id="cb1-4"><span class="co" style="color: #5E5E5E;
+font-style: inherit;">Pkg;</span> Pkg.add("Pluto")</span>
+<span id="cb4-3"></span>
+<span id="cb4-4"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># use and start Pluto</span></span>
-<span id="cb1-5"><span class="im" style="color: #00769E;
+<span id="cb4-5"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">using</span> <span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">Pluto;</span> Pluto.run()</span></code></pre></div></div>
 <ol start="2" type="1">
-<li>In the Pluto window that opens, enter this URL into the <code>Open from file:</code> box:</li>
+<li>In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:</li>
 </ol>
 <pre><code>https://raw.githubusercontent.com/JuliaActuary/Learn/master/CashflowAnalysis.jl</code></pre>
-
-
 </section>
-
  ]]></description>
   <category>actuaryutilities</category>
   <category>financemodels</category>
   <category>assets</category>
+  <category>wasm</category>
   <guid>https://JuliaActuary.org/posts/cashflow-interactive/</guid>
-  <pubDate>Sun, 25 Oct 2026 04:29:57 GMT</pubDate>
+  <pubDate>Tue, 08 Dec 2026 02:46:05 GMT</pubDate>
+  <media:content url="https://JuliaActuary.org/posts/cashflow-interactive/preview.png" medium="image" type="image/png" height="48" width="144"/>
 </item>
 <item>
   <title>Credibility When Claims Are Scarce</title>
@@ -34194,745 +34793,6 @@ font-style: inherit;">:</span>exposure_fraction]]</span></code></pre></div></div
   <category>dataframes</category>
   <category>tutorial</category>
   <guid>https://JuliaActuary.org/posts/exposures-example/</guid>
-  <pubDate>Sun, 25 Oct 2026 04:29:57 GMT</pubDate>
-</item>
-<item>
-  <title>Fitting survival data with MortalityTables.jl</title>
-  <link>https://JuliaActuary.org/posts/fitting-survival-data/</link>
-  <description><![CDATA[ 
-
-
-
-
-
-<div id="4" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">begin</span></span>
-<span id="cb1-2">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">LsqFit</span></span>
-<span id="cb1-3">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">MortalityTables</span></span>
-<span id="cb1-4">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">CairoMakie</span></span>
-<span id="cb1-5">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">Distributions</span></span>
-<span id="cb1-6">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">Optim</span></span>
-<span id="cb1-7">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">DataFrames</span></span>
-<span id="cb1-8">    <span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">using</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">Survival</span></span>
-<span id="cb1-9"><span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">end</span></span>
-<span id="cb1-10"></span>
-<span id="cb1-11"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Apply the site's custom Makie plot theme (cassette futurism).</span></span>
-<span id="cb1-12"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">include</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">joinpath</span>(<span class="pp" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">@__DIR__</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">".."</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">".."</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"assets"</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"themes"</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"cassette_futurism.jl"</span>))</span>
-<span id="cb1-13"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">set_theme!</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">cassette_futurism_theme</span>())</span></code></pre></div></div>
-</div>
-<p><em>This tutorial is via <a href="https://gist.github.com/PharmCat/fe1e64a2241aa35d3a3fa925989c3784">PharmCat on Github</a> (this link has similar code with comments in Russian and English).</em></p>
-<section id="fitting-a-weibull-survival-curve" class="level2">
-<h2 class="anchored" data-anchor-id="fitting-a-weibull-survival-curve">Fitting a Weibull survival curve</h2>
-<p>Sample data:</p>
-<div id="6" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1">data <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="kw" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">let</span></span>
-<span id="cb2-2">    survival <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> [<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.99</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.98</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.95</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.9</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.8</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.65</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.5</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.38</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.25</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.2</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.1</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.05</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.02</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.01</span>]</span>
-<span id="cb2-3">    times <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">length</span>(survival)</span>
-<span id="cb2-4">    <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">DataFrame</span>(; times, survival)</span>
-<span id="cb2-5"><span class="kw" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">end</span></span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div><div style="float: left;"><span>14×2 DataFrame</span></div><div style="clear: both;"></div></div><div class="data-frame" style="overflow-x: scroll;">
-<table class="data-frame caption-top table table-sm table-striped small">
-<thead>
-<tr class="columnLabelRow header">
-<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;">Row</th>
-<th style="text-align: left;" data-quarto-table-cell-role="th">times</th>
-<th style="text-align: left;" data-quarto-table-cell-role="th">survival</th>
-</tr>
-<tr class="columnLabelRow even">
-<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;"></th>
-<th style="text-align: left;" data-quarto-table-cell-role="th" title="Int64">Int64</th>
-<th style="text-align: left;" data-quarto-table-cell-role="th" title="Float64">Float64</th>
-</tr>
-</thead>
-<tbody>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">1</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0.99</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">2</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">0.98</td>
-</tr>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">3</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">0.95</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">4</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">0.9</td>
-</tr>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">5</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">0.8</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">6</td>
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">0.65</td>
-</tr>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">7</td>
-<td style="text-align: right;">7</td>
-<td style="text-align: right;">0.5</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">8</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">0.38</td>
-</tr>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">9</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">0.25</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">10</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">0.2</td>
-</tr>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">11</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">0.1</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">12</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">0.05</td>
-</tr>
-<tr class="dataRow odd">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">13</td>
-<td style="text-align: right;">13</td>
-<td style="text-align: right;">0.02</td>
-</tr>
-<tr class="dataRow even">
-<td class="rowLabel" style="text-align: right; font-weight: bold;">14</td>
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">0.01</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</div>
-<p>Visualizing the data:</p>
-<div id="8" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1">plt <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Figure</span>(); ax <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Axis</span>(plt[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>,<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>]; xlabel<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"time"</span>, ylabel<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"survival"</span>,</span>
-<span id="cb3-2">    title<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Observed survival proportion"</span>)</span>
-<span id="cb3-3"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">lines!</span>(ax, data.times, data.survival;</span>
-<span id="cb3-4">    label<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"observed"</span>, color<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>CASSETTE_PALETTE[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>], linewidth<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>)</span>
-<span id="cb3-5">plt</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div>
-<figure class="figure">
-<p><img src="https://JuliaActuary.org/posts/fitting-survival-data/index_files/figure-html/cell-5-output-1.svg" class="img-fluid figure-img" alt="Observed survival proportions decreasing over time."></p>
-</figure>
-</div>
-</div>
-</div>
-<p>Define the two-parameter Weibull model:</p>
-<ul>
-<li><code>x</code>: array of independent variables</li>
-<li><code>p</code>: array of model parameters</li>
-</ul>
-<p><code>model(x, p)</code> will accept the full data set as the first argument <code>x</code>. This means that we need to write our model function so it applies the model to the full dataset. We use <code>@.</code> to apply (“broadcast”) the calculations across all rows.</p>
-<div id="10" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb4-1">@. <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">model1</span>(x, p) <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">survival</span>(MortalityTables.<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Weibull</span>(; m<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>p[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>], σ<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>p[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>]), x)</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>model1 (generic function with 1 method)</code></pre>
-</div>
-</div>
-<section id="fitting-the-model" class="level4">
-<h4 class="anchored" data-anchor-id="fitting-the-model">Fitting the Model</h4>
-<p>And fit the model with <a href="https://github.com/JuliaNLSolvers/LsqFit.jl">LsqFit.jl</a>:</p>
-<div id="12" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1">fit1 <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">curve_fit</span>(model1, data.times, data.survival, [<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1.0</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1.0</span>])</span>
-<span id="cb6-2"></span>
-<span id="cb6-3"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">lines!</span>(ax, data.times, <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">model1</span>(data.times, fit1.param);</span>
-<span id="cb6-4">    label<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"fitted Weibull"</span>, color<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>CASSETTE_PALETTE[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>], linewidth<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>, linestyle<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=:</span>dash)</span>
-<span id="cb6-5"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">axislegend</span>(ax, position<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=:</span>rt)</span>
-<span id="cb6-6">plt</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div>
-<figure class="figure">
-<p><img src="https://JuliaActuary.org/posts/fitting-survival-data/index_files/figure-html/cell-7-output-1.svg" class="img-fluid figure-img" alt="Observed survival proportions and the fitted Weibull survival curve."></p>
-</figure>
-</div>
-</div>
-</div>
-</section>
-<section id="maximum-likelihood-estimation" class="level3">
-<h3 class="anchored" data-anchor-id="maximum-likelihood-estimation">Maximum Likelihood estimation</h3>
-<p>Generate 100 sample datapoints:</p>
-<div id="14" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb7-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># MortalityTables.Weibull(m, σ) has S(x) = exp(-(x/m)^(m/σ)), which in</span></span>
-<span id="cb7-2"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Distributions.jl parameterization is Weibull(shape = m/σ, scale = m)</span></span>
-<span id="cb7-3">t <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">rand</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Weibull</span>(fit1.param[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>] <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span> fit1.param[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>], fit1.param[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>]), <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">100</span>)</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>100-element Vector{Float64}:
-  4.399979544008741
-  4.693808880233822
- 12.318449825867855
-  5.394392475814005
-  3.930616637905562
-  7.324515361499734
-  6.0211495938933
-  8.212655922356479
-  5.398605247730258
-  4.224732200821012
-  ⋮
-  8.339674211714042
- 10.838251985737328
-  4.364910403782084
-  4.42191483320106
- 12.03459201049906
-  5.062339613254776
-  4.201038541988235
-  3.036281099171572
-  9.709501453759087</code></pre>
-</div>
-</div>
-</section>
-<section id="without-censored-data" class="level3">
-<h3 class="anchored" data-anchor-id="without-censored-data">Without Censored Data”</h3>
-<div id="16" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb9-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#No censored data</span></span>
-<span id="cb9-2"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">fit_mle</span>(Weibull, t)</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>Distributions.Weibull{Float64}(α=2.9146414287544875, θ=7.4731035169321975)</code></pre>
-</div>
-</div>
-</section>
-<section id="with-censored-data" class="level3">
-<h3 class="anchored" data-anchor-id="with-censored-data">With Censored Data</h3>
-<p>Pick some arbitrary observations to censor:</p>
-<div id="18" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb11-1">c <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">collect</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">trues</span>(<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">100</span>))</span>
-<span id="cb11-2">c[[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">3</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">7</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">9</span>]] <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">.=</span> <span class="cn" style="color: #8f5902;
-background-color: null;
-font-style: inherit;">false</span></span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>4-element view(::Vector{Bool}, [1, 3, 7, 9]) with eltype Bool:
- 0
- 0
- 0
- 0</code></pre>
-</div>
-</div>
-<div id="20" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb13-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#ML function</span></span>
-<span id="cb13-2"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">survmle</span>(x) <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">begin</span></span>
-<span id="cb13-3">    ml <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.0</span></span>
-<span id="cb13-4">    <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">for</span> i <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">length</span>(t)</span>
-<span id="cb13-5">        <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">if</span> c[i]</span>
-<span id="cb13-6">            ml <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">logpdf</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Weibull</span>(x[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>], x[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>]), t[i]) <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#if not censored log(f(x))</span></span>
-<span id="cb13-7">        <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">else</span></span>
-<span id="cb13-8">            ml <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">logccdf</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Weibull</span>(x[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>], x[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>]), t[i]) <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#if censored log(1-F)</span></span>
-<span id="cb13-9">        <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">end</span></span>
-<span id="cb13-10">    <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">end</span></span>
-<span id="cb13-11">    <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span>ml</span>
-<span id="cb13-12"><span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">end</span></span>
-<span id="cb13-13"></span>
-<span id="cb13-14">opt <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> Optim.<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">optimize</span>(</span>
-<span id="cb13-15">    survmle,          <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># function to optimize</span></span>
-<span id="cb13-16">    [<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1.0</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1.0</span>], <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># lower bound</span></span>
-<span id="cb13-17">    [<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">15.0</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">15.0</span>],            <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># upper bound</span></span>
-<span id="cb13-18">    [<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">3.0</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">3.0</span>]          <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># initial guess</span></span>
-<span id="cb13-19">)</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code> * Status: success
-
- * Candidate solution
-    Final objective value:     2.270703e+02
-
- * Found with
-    Algorithm:     Fminbox with L-BFGS
-
- * Convergence measures
-    |x - x'|               = 6.27e-08 ≰ 0.0e+00
-    |x - x'|/|x'|          = 8.28e-09 ≰ 0.0e+00
-    |f(x) - f(x')|         = 1.42e-13 ≰ 0.0e+00
-    |f(x) - f(x')|/|f(x')| = 6.26e-16 ≰ 0.0e+00
-    |g(x)|                 = 1.62e-09 ≤ 1.0e-08
-
- * Work counters
-    Seconds run:   1  (vs limit Inf)
-    Iterations:    4
-    f(x) calls:    35
-    ∇f(x) calls:   35
-    ∇f(x)ᵀv calls: 0</code></pre>
-</div>
-</div>
-<p>The solution converges to similar values as the function generating the synthetic data:</p>
-<div id="22" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb15-1">Optim.<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">minimizer</span>(opt)</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>2-element Vector{Float64}:
- 7.5744579570073265
- 2.9027926419820798</code></pre>
-</div>
-</div>
-</section>
-</section>
-<section id="fitting-kaplan-meier" class="level2">
-<h2 class="anchored" data-anchor-id="fitting-kaplan-meier">Fitting Kaplan Meier</h2>
-<p>KaplanMeier comes from <a href="https://github.com/JuliaStats/Survival.jl">Survival.jl</a>.</p>
-<div id="24" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb17-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#t- time vector;c - censored events vector</span></span>
-<span id="cb17-2">km <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">fit</span>(Survival.KaplanMeier, t, c)</span>
-<span id="cb17-3"></span>
-<span id="cb17-4">plt2 <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Figure</span>(); ax2 <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Axis</span>(plt2[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>,<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>]; xlabel<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"time"</span>, ylabel<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"survival"</span>)</span>
-<span id="cb17-5"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">stairs!</span>(ax2, km.events.time, km.survival;</span>
-<span id="cb17-6">    label<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Empirical (Kaplan–Meier)"</span>, color<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>CASSETTE_PALETTE[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>], step<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=:</span>post, linewidth<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>)</span>
-<span id="cb17-7">plt2</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div>
-<figure class="figure">
-<p><img src="https://JuliaActuary.org/posts/fitting-survival-data/index_files/figure-html/cell-13-output-1.svg" class="img-fluid figure-img" alt="Empirical Kaplan-Meier survival estimates over time."></p>
-</figure>
-</div>
-</div>
-</div>
-<div id="26" class="cell" data-execution_count="1">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb18-1">@. <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">model</span>(x, p) <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">survival</span>(MortalityTables.<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">Weibull</span>(; m<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>p[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>], σ<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>p[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>]), x)</span>
-<span id="cb18-2"></span>
-<span id="cb18-3">mfit <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> LsqFit.<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">curve_fit</span>(model, km.events.time, km.survival, [<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2.0</span>, <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2.0</span>])</span>
-<span id="cb18-4"></span>
-<span id="cb18-5"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">lines!</span>(ax2, km.events.time, <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">model</span>(km.events.time, mfit.param);</span>
-<span id="cb18-6">    label<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Theoretical Weibull"</span>, color<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span>CASSETTE_PALETTE[<span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>], linewidth<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>, linestyle<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=:</span>dash)</span>
-<span id="cb18-7"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">axislegend</span>(ax2, position<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=:</span>rt)</span>
-<span id="cb18-8">plt2</span></code></pre></div></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div>
-<figure class="figure">
-<p><img src="https://JuliaActuary.org/posts/fitting-survival-data/index_files/figure-html/cell-14-output-1.svg" class="img-fluid figure-img" alt="Kaplan-Meier survival estimates compared with the fitted Weibull curve."></p>
-</figure>
-</div>
-</div>
-</div>
-
-
-</section>
-
- ]]></description>
-  <category>survival</category>
-  <category>tutorial</category>
-  <guid>https://JuliaActuary.org/posts/fitting-survival-data/</guid>
   <pubDate>Sun, 25 Oct 2026 04:29:57 GMT</pubDate>
 </item>
 </channel>

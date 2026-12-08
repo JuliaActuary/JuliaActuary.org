@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="quarto-1.9.16" name="generator"/>
 <meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
-<meta content="JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows." name="description"/>
+<meta content="A universal life policy’s account value as a discrete dynamic system, with a projection that runs in your browser for any premium and credit rate." name="description"/>
 <title>Universal Life Policy Account Mechanics as a Differential Equation – JuliaActuary</title>
 <style>
 code{white-space: pre-wrap;}
@@ -210,7 +210,7 @@ window.Quarto = {
 <h1 class="title">Universal Life Policy Account Mechanics as a Differential Equation</h1>
 <div>
 <div class="description">
-          JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows.
+          A universal life policy’s account value as a discrete dynamic system, with a projection that runs in your browser for any premium and credit rate.
         </div>
 </div>
 <div class="quarto-categories">
@@ -219,6 +219,7 @@ window.Quarto = {
 <div class="quarto-category">mortalitytables</div>
 <div class="quarto-category">actuaryutilities</div>
 <div class="quarto-category">tutorial</div>
+<div class="quarto-category">wasm</div>
 </div>
 </div>
 </div>
@@ -233,6 +234,22 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
 <p>This demonstrates an example of defining an universal life policy value roll like a discrete differential equation.</p>
 <p>It then uses the <a href="https://sciml.ai/">SciML DifferentialEquations</a> package to “solve” the policy projection given a single point, but also to see how the policy projection behaves under different premium and interest rate conditions.</p>
+</section>
+<section class="level2 page-columns page-full" id="try-it">
+<h2 class="anchored" data-anchor-id="try-it">Try it</h2>
+<p>The projection of this post runs in your browser here. Change the annual premium and the credit rate to see the account value, and whether the policy lasts to age 100. The two maps are the last section’s plots: the page computes their 2,025 projections when it opens, which takes about 8 seconds. The address of this page keeps your choices, so a link to it shows the same policy.</p>
+<!--
+tool.html is a built file: `_tool/page.jl` writes it (see `_tool/README.md`). In this page's frame
+it has no title or footer of its own, sets the frame's height to its content's, and keeps its
+state in this page's address.
+-->
+<div class="column-screen-inset">
+<iframe id="policy-tool" src="tool.html" style="width: 100%; height: 1500px; border: 0; display: block;" title="Universal life account value projection"></iframe>
+</div>
+<p>The tool is also <a href="tool.html" target="_blank">a page of its own</a>, which follows your system’s light or dark setting. It is the code below, <code>policy_projection</code> and its <code>DiscreteProblem</code> solved by <code>FunctionMap</code>, compiled to WebAssembly by <a href="https://github.com/JuliaWASM/WasmCodegen.jl">WasmCodegen.jl</a>. There is no server and no Julia runtime behind it.</p>
+</section>
+<section class="level2" id="the-code">
+<h2 class="anchored" data-anchor-id="the-code">The code</h2>
 <p>The first time this is run, it will download and precompile some large packages.</p>
 <div class="cell" data-execution_count="1" id="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a aria-hidden="true" href="#cb1-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">Dates</span></span>
@@ -403,12 +420,12 @@ window.Quarto = {
 <span id="cb9-6"><a aria-hidden="true" href="#cb9-6" tabindex="-1"></a>        p <span class="op">=</span> <span class="fu">params</span>(ann_prem, int)</span>
 <span id="cb9-7"><a aria-hidden="true" href="#cb9-7" tabindex="-1"></a>        prob <span class="op">=</span> <span class="fu">DiscreteProblem</span>(policy_projection, [<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0</span>], (<span class="fl">0</span>, days_to_project), p)</span>
 <span id="cb9-8"><a aria-hidden="true" href="#cb9-8" tabindex="-1"></a>        proj <span class="op">=</span> <span class="fu">solve</span>(prob, <span class="fu">FunctionMap</span>())</span>
-<span id="cb9-9"><a aria-hidden="true" href="#cb9-9" tabindex="-1"></a>        end_av <span class="op">=</span> proj[<span class="kw">end</span>][<span class="fl">1</span>]</span>
+<span id="cb9-9"><a aria-hidden="true" href="#cb9-9" tabindex="-1"></a>        end_av <span class="op">=</span> proj.u[<span class="kw">end</span>][<span class="fl">1</span>] <span class="co"># the last state's account value</span></span>
 <span id="cb9-10"><a aria-hidden="true" href="#cb9-10" tabindex="-1"></a>        <span class="cf">if</span> end_av <span class="op">==</span> <span class="fl">0.0</span></span>
 <span id="cb9-11"><a aria-hidden="true" href="#cb9-11" tabindex="-1"></a>            <span class="co"># +1 because the search starts at the 2nd column of `proj`</span></span>
 <span id="cb9-12"><a aria-hidden="true" href="#cb9-12" tabindex="-1"></a>            lapse_time <span class="op">=</span> <span class="fu">findfirst</span>(<span class="fu">isequal</span>(<span class="fl">0.0</span>), proj[<span class="fl">1</span>, <span class="fl">2</span><span class="op">:</span><span class="kw">end</span>]) <span class="op">+</span> <span class="fl">1</span></span>
 <span id="cb9-13"><a aria-hidden="true" href="#cb9-13" tabindex="-1"></a>        <span class="cf">else</span></span>
-<span id="cb9-14"><a aria-hidden="true" href="#cb9-14" tabindex="-1"></a>            lapse_time <span class="op">=</span> <span class="fu">length</span>(proj)</span>
+<span id="cb9-14"><a aria-hidden="true" href="#cb9-14" tabindex="-1"></a>            lapse_time <span class="op">=</span> <span class="fu">length</span>(proj.t) <span class="co"># the last point</span></span>
 <span id="cb9-15"><a aria-hidden="true" href="#cb9-15" tabindex="-1"></a>        <span class="cf">end</span></span>
 <span id="cb9-16"><a aria-hidden="true" href="#cb9-16" tabindex="-1"></a>        duration <span class="op">=</span> proj[<span class="fl">3</span>, lapse_time]</span>
 <span id="cb9-17"><a aria-hidden="true" href="#cb9-17" tabindex="-1"></a>        end_age <span class="op">=</span> p.issue_age <span class="op">+</span> duration <span class="op">-</span> <span class="fl">1.0</span></span>
