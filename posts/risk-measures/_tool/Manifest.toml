@@ -131,10 +131,10 @@ version = "0.1.105"
 
 [[deps.ActuaryUtilities]]
 deps = ["ConstructionBase", "Dates", "DiffResults", "Distributions", "FinanceCore", "FinanceModels", "ForwardDiff", "PrecompileTools", "QuadGK", "Random", "Reexport", "StatsBase"]
-git-tree-sha1 = "51126d6dd1c1083fce81079a23d0291074a802fc"
+git-tree-sha1 = "b2c45e8333f43ebb00fbb9b8b43db79be9ea9665"
 registries = "General"
 uuid = "bdd23359-8b1c-4f88-b89b-d11982a786f4"
-version = "6.0.3"
+version = "6.1.0"
 
 [[deps.Adapt]]
 deps = ["LinearAlgebra"]
@@ -531,10 +531,10 @@ weakdeps = ["PDMats", "SparseArrays", "StaticArrays", "Statistics"]
 
 [[deps.FinanceCore]]
 deps = ["Dates", "PrecompileTools", "Roots"]
-git-tree-sha1 = "456ffbac72991731195c87c0cf9d6644e291129a"
+git-tree-sha1 = "026c0edd8ee6b86c9e19fd9487ebcc115449d1d2"
 registries = "General"
 uuid = "b9b1ffdd-6612-4b69-8227-7663be06e089"
-version = "3.0.2"
+version = "3.2.0"
 
     [deps.FinanceCore.extensions]
     FinanceCoreForwardDiffExt = "ForwardDiff"
@@ -546,10 +546,10 @@ version = "3.0.2"
 
 [[deps.FinanceModels]]
 deps = ["AccessibleModels", "Accessors", "Compat", "DataInterpolations", "DifferentiationInterface", "FinanceCore", "ForwardDiff", "IntervalSets", "LinearAlgebra", "Optimization", "OptimizationOptimJL", "PrecompileTools", "Random", "Reexport", "Roots", "SpecialFunctions", "Transducers"]
-git-tree-sha1 = "c609af208bca745b33c5b27b01faa0238a296231"
+git-tree-sha1 = "9b8855ed8e9b6a198b46bc87d8d2cb5eb431f304"
 registries = "General"
 uuid = "77f2ae65-bdde-421f-ae9d-22f1af19dd76"
-version = "7.4.0"
+version = "7.6.0"
 
     [deps.FinanceModels.extensions]
     FinanceModelsCopulasExt = "Copulas"

@@ -29,7 +29,7 @@ node check.mjs                       # the module's results against them (Node 2
 
 The compiler takes what `juliac --trim=safe` takes: code with no dynamic dispatch, and no C libraries.
 
-- The package is ActuaryUtilities 6.0.3 (`Manifest.toml`). The notebook pins 5.0. The risk measures
+- The package is ActuaryUtilities 6.1.0 (`Manifest.toml`). The notebook pins 5.0. The risk measures
   that it calls have the same names in both, but not exactly the same values. Version 6 computes
   the measures of a sample exactly, and its `VaR(α)` is one of the outcomes: the lowest one that has
   at least the share α of the outcomes at or under it. For a test sample of 100 values, `VaR`
@@ -71,5 +71,6 @@ a browser with WebAssembly GC and exception references.
 
 For three sets of assumptions and random draws, the module's liability values, density, risk
 measures, the plot's lines, the years of three scenarios and the lapse rule are native Julia's to 1e-12 (`check.mjs`). A
-run of the model takes about 4 ms in the browser and 0.4 ms in native Julia; most of it is the 186
-measures of the plot's lines.
+run of the model takes about 2.5 ms in the browser and 0.3 ms in native Julia; most of it is the 186
+measures of the plot's lines. (With ActuaryUtilities 6.0.3 it took about 4.5 ms and 0.4 ms: version
+6.1.0 evaluates a distortion once per survival probability.)
