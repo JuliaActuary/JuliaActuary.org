@@ -285,8 +285,8 @@ font-style: inherit;">Expectation</span>()(liab_values)</span></code></pre></div
 <h2 class="anchored" data-anchor-id="the-reference-notebook">The reference notebook</h2>
 <p>The tool comes from a <a href="https://github.com/fonsp/Pluto.jl">Pluto.jl</a> notebook, which has the same model with all of its code to read and change:</p>
 <ul>
-<li>Download <a href="https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl">RiskMeasuresDemo.jl</a> (save the link’s target as a file).</li>
-<li><a href="https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/RiskMeasuresDemo.jl">View it on GitHub</a>.</li>
+<li>Download <a href="https://raw.githubusercontent.com/JuliaActuary/Learn/master/interactive_notebooks/RiskMeasuresDemo.jl">RiskMeasuresDemo.jl</a> (save the link’s target as a file).</li>
+<li><a href="https://github.com/JuliaActuary/Learn/blob/master/interactive_notebooks/RiskMeasuresDemo.jl">View it on GitHub</a>.</li>
 </ul>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
@@ -343,7 +343,7 @@ font-style: inherit;">Pluto;</span> Pluto.run()</span></code></pre></div></div>
 <ol start="2" type="1">
 <li>In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:</li>
 </ol>
-<pre><code>https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl</code></pre>
+<pre><code>https://raw.githubusercontent.com/JuliaActuary/Learn/master/interactive_notebooks/RiskMeasuresDemo.jl</code></pre>
 
 
 </section>

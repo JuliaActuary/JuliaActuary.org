@@ -1,4 +1,4 @@
-# The computation of pluto_live_notebooks/MortalityTableComparison.jl, compiled to WebAssembly.
+# The computation of interactive_notebooks/MortalityTableComparison.jl, compiled to WebAssembly.
 #
 # The notebook's cells are kept as they are where that is possible. What differs:
 # - the tables are not read by `MortalityTables.table` (files, and mort.soa.org for an ID), which a

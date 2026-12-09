@@ -1,7 +1,7 @@
 # The risk measures tool
 
 The source of `../tool.html`, the page in the frame of this post. It is the Pluto notebook
-[`RiskMeasuresDemo.jl`](https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/RiskMeasuresDemo.jl)
+[`RiskMeasuresDemo.jl`](https://github.com/JuliaActuary/Learn/blob/master/interactive_notebooks/RiskMeasuresDemo.jl)
 of JuliaActuary/Learn as one static page: the notebook's calculation, with ActuaryUtilities' risk
 measures, compiled to WebAssembly by [WasmCodegen.jl](https://github.com/JuliaWASM/WasmCodegen.jl).
 The notebook stays in Learn, and the post links to it.

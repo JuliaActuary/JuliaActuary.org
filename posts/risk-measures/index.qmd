@@ -91,8 +91,8 @@ The tool is built with ActuaryUtilities 6. That version computes the measures of
 
 The tool comes from a [Pluto.jl](https://github.com/fonsp/Pluto.jl) notebook, which has the same model with all of its code to read and change:
 
-- Download [RiskMeasuresDemo.jl](https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl) (save the link's target as a file).
-- [View it on GitHub](https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/RiskMeasuresDemo.jl).
+- Download [RiskMeasuresDemo.jl](https://raw.githubusercontent.com/JuliaActuary/Learn/master/interactive_notebooks/RiskMeasuresDemo.jl) (save the link's target as a file).
+- [View it on GitHub](https://github.com/JuliaActuary/Learn/blob/master/interactive_notebooks/RiskMeasuresDemo.jl).
 
 ::: {.callout-note collapse="true"}
 ## How the tool on this page differs from the notebook
@@ -130,5 +130,5 @@ using Pluto; Pluto.run()
 2.  In the Pluto window that opens, enter the path of the downloaded file, or this URL, into the box that opens a notebook:
 
 ```
-https://raw.githubusercontent.com/JuliaActuary/Learn/master/pluto_live_notebooks/RiskMeasuresDemo.jl
+https://raw.githubusercontent.com/JuliaActuary/Learn/master/interactive_notebooks/RiskMeasuresDemo.jl
 ```

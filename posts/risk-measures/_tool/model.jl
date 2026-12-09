@@ -1,4 +1,4 @@
-# The computation of pluto_live_notebooks/RiskMeasuresDemo.jl, compiled to WebAssembly.
+# The computation of interactive_notebooks/RiskMeasuresDemo.jl, compiled to WebAssembly.
 #
 # The notebook's cells are kept as they are where that is possible. What differs:
 # - `cumsum(A; dims=1)` is `cumsum_dims1(A)`, as Base's is not inferred;

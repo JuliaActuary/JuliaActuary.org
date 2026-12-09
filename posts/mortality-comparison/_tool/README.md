@@ -1,7 +1,7 @@
 # The mortality table comparison tool
 
 The source of `../tool.html`, the page in the frame of this post. It is the Pluto notebook
-[`MortalityTableComparison.jl`](https://github.com/JuliaActuary/Learn/blob/master/pluto_live_notebooks/MortalityTableComparison.jl)
+[`MortalityTableComparison.jl`](https://github.com/JuliaActuary/Learn/blob/master/interactive_notebooks/MortalityTableComparison.jl)
 of JuliaActuary/Learn as one static page: the notebook's comparison of two tables, with
 MortalityTables' life expectancy, compiled to WebAssembly by
 [WasmCodegen.jl](https://github.com/JuliaWASM/WasmCodegen.jl). The notebook stays in Learn, and the
