@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+
+<html lang="en" xml:lang="en" xmlns="http://www.w3.org/1999/xhtml"><head>
+<meta charset="utf-8"/>
+<meta content="quarto-1.9.16" name="generator"/>
+<meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
+<meta content="JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows." name="description"/>
+<title>Packages – JuliaActuary</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta content="./" name="quarto:offset"/>
+<link href=".//assets/logos/favicon.ico" rel="icon"/>
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet"/>
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-be14ce6d32a635bebd8f9e4e558f9eeb.css" id="quarto-text-highlighting-styles" rel="stylesheet"/>
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet"/>
+<link append-hash="true" data-mode="light" href="site_libs/bootstrap/bootstrap-4a135b976b00f53a3a768ff94eb1df18.min.css" id="quarto-bootstrap" rel="stylesheet"/>
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/>
+<script async="" data-goatcounter="https://juliaactuary.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+<link href="styles-c416c153cdf24884.css" rel="stylesheet"/>
+</head>
+<body class="nav-fixed quarto-light">
+<div id="quarto-search-results"></div>
+<header class="headroom fixed-top" id="quarto-header">
+<nav class="navbar navbar-expand-lg" data-bs-theme="dark">
+<div class="navbar-container container-fluid">
+<div class="navbar-brand-container mx-auto">
+<a class="navbar-brand navbar-brand-logo" href="./index.html">
+<img alt="JuliaActuary Logo" class="navbar-logo light-content" src="./assets/logos/android-chrome-512x512.png"/>
+<img alt="JuliaActuary Logo" class="navbar-logo dark-content" src="./assets/logos/android-chrome-512x512.png"/>
+</a>
+<a class="navbar-brand" href="./index.html">
+<span class="navbar-title">JuliaActuary</span>
+</a>
+</div>
+<div class="" id="quarto-search" title="Search"></div>
+<button aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" class="navbar-toggler" data-bs-target="#navbarCollapse" data-bs-toggle="collapse" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" role="menu" type="button">
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="collapse navbar-collapse" id="navbarCollapse">
+<ul class="navbar-nav navbar-nav-scroll ms-auto">
+<li class="nav-item">
+<a aria-current="page" class="nav-link active" href="./packages.html">
+<span class="menu-text">Packages</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="https://docs.juliaactuary.org">
+<span class="menu-text">Docs</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./learn.html">
+<span class="menu-text">Learn</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./examples.html">
+<span class="menu-text">Examples</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./community.html">
+<span class="menu-text">Community</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./benchmarks.html">
+<span class="menu-text">Benchmarks</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./blog.html">
+<span class="menu-text">Blog</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="https://modernfinancialmodeling.com">
+<span class="menu-text">Book</span></a>
+</li>
+<li class="nav-item compact">
+<a class="nav-link" href="https://github.com/JuliaActuary"> <i aria-label="JuliaActuary on GitHub" class="bi bi-github" role="img">
+</i>
+<span class="menu-text"></span></a>
+</li>
+<li class="nav-item compact">
+<a class="nav-link" href="./all-posts.xml"> <i aria-label="RSS feed" class="bi bi-rss" role="img">
+</i>
+<span class="menu-text"></span></a>
+</li>
+</ul>
+</div> <!-- /navcollapse -->
+<div class="quarto-navbar-tools">
+</div>
+</div> <!-- /container-fluid -->
+</nav>
+</header>
+<!-- content -->
+<div class="quarto-container page-columns page-rows-contents page-layout-article page-navbar" id="quarto-content">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+<div class="sidebar margin-sidebar" id="quarto-margin-sidebar">
+<nav class="toc-active" id="TOC" role="doc-toc">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li><a class="nav-link active" data-scroll-target="#current-releases" href="#current-releases" id="toc-current-releases">Current releases</a></li>
+<li><a class="nav-link" data-scroll-target="#adding-and-using-packages" href="#adding-and-using-packages" id="toc-adding-and-using-packages">Adding and Using Packages</a></li>
+<li><a class="nav-link" data-scroll-target="#mortalitytables.jl" href="#mortalitytables.jl" id="toc-mortalitytables.jl">MortalityTables.jl</a>
+<ul class="collapse">
+<li><a class="nav-link" data-scroll-target="#features" href="#features" id="toc-features">Features</a></li>
+<li><a class="nav-link" data-scroll-target="#quickstart" href="#quickstart" id="toc-quickstart">Quickstart</a></li>
+<li><a class="nav-link" data-scroll-target="#parametric-models" href="#parametric-models" id="toc-parametric-models">Parametric Models</a></li>
+</ul></li>
+<li><a class="nav-link" data-scroll-target="#actuaryutilities.jl" href="#actuaryutilities.jl" id="toc-actuaryutilities.jl">ActuaryUtilities.jl</a>
+<ul class="collapse">
+<li><a class="nav-link" data-scroll-target="#quickstart-1" href="#quickstart-1" id="toc-quickstart-1">Quickstart</a></li>
+<li><a class="nav-link" data-scroll-target="#features-1" href="#features-1" id="toc-features-1">Features</a></li>
+</ul></li>
+<li><a class="nav-link" data-scroll-target="#lifecontingencies.jl" href="#lifecontingencies.jl" id="toc-lifecontingencies.jl">LifeContingencies.jl</a>
+<ul class="collapse">
+<li><a class="nav-link" data-scroll-target="#features-2" href="#features-2" id="toc-features-2">Features</a></li>
+<li><a class="nav-link" data-scroll-target="#package-overview" href="#package-overview" id="toc-package-overview">Package Overview</a></li>
+<li><a class="nav-link" data-scroll-target="#examples" href="#examples" id="toc-examples">Examples</a></li>
+</ul></li>
+<li><a class="nav-link" data-scroll-target="#financemodels.jl" href="#financemodels.jl" id="toc-financemodels.jl">FinanceModels.jl</a>
+<ul class="collapse">
+<li><a class="nav-link" data-scroll-target="#quickstart-2" href="#quickstart-2" id="toc-quickstart-2">QuickStart</a></li>
+<li><a class="nav-link" data-scroll-target="#overview-of-financemodels" href="#overview-of-financemodels" id="toc-overview-of-financemodels">Overview of FinanceModels</a></li>
+<li><a class="nav-link" data-scroll-target="#contracts-and-quotes" href="#contracts-and-quotes" id="toc-contracts-and-quotes">Contracts and Quotes</a></li>
+<li><a class="nav-link" data-scroll-target="#models" href="#models" id="toc-models">Models</a></li>
+<li><a class="nav-link" data-scroll-target="#projections" href="#projections" id="toc-projections">Projections</a></li>
+<li><a class="nav-link" data-scroll-target="#fitting-models" href="#fitting-models" id="toc-fitting-models">Fitting Models</a></li>
+<li><a class="nav-link" data-scroll-target="#rates" href="#rates" id="toc-rates">Rates</a></li>
+</ul></li>
+<li><a class="nav-link" data-scroll-target="#experienceanalysis.jl" href="#experienceanalysis.jl" id="toc-experienceanalysis.jl">ExperienceAnalysis.jl</a>
+<ul class="collapse">
+<li><a class="nav-link" data-scroll-target="#quickstart-3" href="#quickstart-3" id="toc-quickstart-3">Quickstart</a></li>
+<li><a class="nav-link" data-scroll-target="#available-exposure-basis" href="#available-exposure-basis" id="toc-available-exposure-basis">Available Exposure Basis</a></li>
+</ul></li>
+<li><a class="nav-link" data-scroll-target="#economicscenariogenerators.jl" href="#economicscenariogenerators.jl" id="toc-economicscenariogenerators.jl">EconomicScenarioGenerators.jl</a></li>
+</ul>
+</nav>
+</div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+<header class="quarto-title-block default" id="title-block-header">
+<div class="quarto-title">
+<h1 class="title">Packages</h1>
+</div>
+<div>
+<div class="description">
+    JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows.
+  </div>
+</div>
+<div class="quarto-title-meta">
+</div>
+</header>
+<p>These packages are available for use in your project. Scroll down for more information and links to the associated repository for each one.</p>
+<div class="package-grid">
+<section class="level2 unlisted unnumbered package-card" id="summary-mortalitytables">
+<h2 class="unlisted unnumbered anchored" data-anchor-id="summary-mortalitytables"><a href="#mortalitytables.jl">MortalityTables.jl</a></h2>
+<p>Work with standard mortality tables, parametric models, and survival calculations.</p>
+</section>
+<section class="level2 unlisted unnumbered package-card" id="summary-lifecontingencies">
+<h2 class="unlisted unnumbered anchored" data-anchor-id="summary-lifecontingencies"><a href="#lifecontingencies.jl">LifeContingencies.jl</a></h2>
+<p>Calculate insurance and annuity values, premiums, and reserves.</p>
+</section>
+<section class="level2 unlisted unnumbered package-card" id="summary-actuaryutilities">
+<h2 class="unlisted unnumbered anchored" data-anchor-id="summary-actuaryutilities"><a href="#actuaryutilities.jl">ActuaryUtilities.jl</a></h2>
+<p>Calculate present values, durations, convexities, internal rates of return, and sensitivities.</p>
+</section>
+<section class="level2 unlisted unnumbered package-card" id="summary-experienceanalysis">
+<h2 class="unlisted unnumbered anchored" data-anchor-id="summary-experienceanalysis"><a href="#experienceanalysis.jl">ExperienceAnalysis.jl</a></h2>
+<p>Calculate exposures and prepare insurance experience studies.</p>
+</section>
+<section class="level2 unlisted unnumbered package-card" id="summary-financemodels">
+<h2 class="unlisted unnumbered anchored" data-anchor-id="summary-financemodels"><a href="#financemodels.jl">FinanceModels.jl</a></h2>
+<p>Build curves, contracts, stochastic models, and financial valuations.</p>
+</section>
+<section class="level2 unlisted unnumbered package-card" id="summary-economicscenariogenerators">
+<h2 class="unlisted unnumbered anchored" data-anchor-id="summary-economicscenariogenerators"><a href="#economicscenariogenerators.jl">EconomicScenarioGenerators.jl</a></h2>
+<p>Generate economic scenarios for existing ESG workflows; see compatibility notes below.</p>
+</section>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For consistency, you can lock any package in its current state and not worry about breaking changes to any code that you write. Julia’s package manager lets you <a href="https://julialang.github.io/Pkg.jl/v1/toml-files/#Manifest.toml-1">exactly recreate a set of code and its dependencies</a>. <a href="https://stackoverflow.com/questions/63485891/how-do-i-ensure-repeatability-of-julia-code-and-assoicated-dependencies">More information</a>.</p>
+</div>
+</div>
+<section class="level2" id="current-releases">
+<h2 class="anchored" data-anchor-id="current-releases">Current releases</h2>
+<p>Checked against the Julia General registry on October 12, 2026:</p>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Package</th>
+<th>Latest registered release</th>
+<th>Documentation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FinanceCore</td>
+<td>3.0.0</td>
+<td><a href="https://docs.juliaactuary.org/FinanceCore/stable/">Guide</a></td>
+</tr>
+<tr class="even">
+<td>FinanceModels</td>
+<td>7.0.1</td>
+<td><a href="https://docs.juliaactuary.org/FinanceModels/stable/migration/">Migration guide</a></td>
+</tr>
+<tr class="odd">
+<td>ActuaryUtilities</td>
+<td>6.0.0</td>
+<td><a href="https://docs.juliaactuary.org/ActuaryUtilities/stable/upgrade/">Upgrade guide</a></td>
+</tr>
+<tr class="even">
+<td>MortalityTables</td>
+<td>3.0.0</td>
+<td><a href="https://github.com/JuliaActuary/MortalityTables.jl/blob/v3.0.0/NEWS.md">Release notes</a></td>
+</tr>
+<tr class="odd">
+<td>ExperienceAnalysis</td>
+<td>2.0.2</td>
+<td><a href="https://docs.juliaactuary.org/ExperienceAnalysis/stable/">Guide</a></td>
+</tr>
+<tr class="even">
+<td>LifeContingencies</td>
+<td>2.5.0</td>
+<td><a href="https://docs.juliaactuary.org/LifeContingencies/stable/">Guide</a></td>
+</tr>
+<tr class="odd">
+<td>EconomicScenarioGenerators</td>
+<td>0.7.0</td>
+<td><a href="https://github.com/JuliaActuary/EconomicScenarioGenerators.jl">Repository</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>FinanceModels 7, ActuaryUtilities 6, FinanceCore 3 and MortalityTables 3 work together and require Julia 1.10 or newer. The <a href="./posts/2026-fall-releases/index.html">fall release overview</a> explains the breaking changes and gives worked examples.</p>
+<p>LifeContingencies 2.5 requires FinanceCore 2 and MortalityTables 1 or 2. Use a separate project for its examples. EconomicScenarioGenerators 0.7 supports FinanceCore 2 or 3, but its optional FinanceModels integration requires FinanceModels 6; version 0.7.1 with FinanceModels 7 compatibility is not yet registered. For short-rate simulation with FinanceModels 7, use its <code>ShortRate</code> models, <code>simulate</code> and <code>pv_mc</code> directly.</p>
+</section>
+<section class="level2" id="adding-and-using-packages">
+<h2 class="anchored" data-anchor-id="adding-and-using-packages">Adding and Using Packages</h2>
+<p>There are two ways to add packages:</p>
+<ul>
+<li>In the code itself: <code>using Pkg; Pkg.add("MortalityTables")</code></li>
+<li>In the <a href="https://docs.julialang.org/en/v1/stdlib/REPL/index.html">REPL</a>, hit <code>]</code> to enter Pkg mode and type <code>add MortalityTables</code> More info can be found at the <a href="https://julialang.github.io/Pkg.jl/v1/getting-started">Pkg manager documentation</a>.</li>
+</ul>
+<p>To use packages in your code:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a aria-hidden="true" href="#cb1-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">PackageName</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level2" id="mortalitytables.jl">
+<h2 class="anchored" data-anchor-id="mortalitytables.jl">MortalityTables.jl</h2>
+<blockquote class="blockquote">
+<p>Hassle-free mortality and other rate tables.</p>
+</blockquote>
+<section class="level3" id="features">
+<h3 class="anchored" data-anchor-id="features">Features</h3>
+<ul>
+<li>Bundled mort.soa.org data, with loaders for supported mortality-table layouts</li>
+<li><code>survival</code> and <code>decrement</code> functions to calculate decrements over period of time</li>
+<li>Partial-year mortality calculations (<code>UniformDeaths</code>, <code>ConstantForce</code>, <code>Balducci</code>)</li>
+<li>Friendly syntax and flexible usage</li>
+<li>Extensive set of parametric mortality models.</li>
+</ul>
+</section>
+<section class="level3" id="quickstart">
+<h3 class="anchored" data-anchor-id="quickstart">Quickstart</h3>
+<p>Load and see information about a particular table:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><a aria-hidden="true" href="#cb2-1" tabindex="-1"></a>julia<span class="op">&gt;</span> <span class="im">using</span> <span class="bu">MortalityTables</span></span>
+<span id="cb2-2"><a aria-hidden="true" href="#cb2-2" tabindex="-1"></a></span>
+<span id="cb2-3"><a aria-hidden="true" href="#cb2-3" tabindex="-1"></a>julia<span class="op">&gt;</span> vbt2001 <span class="op">=</span> MortalityTables.<span class="fu">table</span>(<span class="st">"2001 VBT Residual Standard Select and Ultimate - Male Nonsmoker, ANB"</span>)</span>
+<span id="cb2-4"><a aria-hidden="true" href="#cb2-4" tabindex="-1"></a></span>
+<span id="cb2-5"><a aria-hidden="true" href="#cb2-5" tabindex="-1"></a>MortalityTable (Insured Lives Mortality)<span class="op">:</span></span>
+<span id="cb2-6"><a aria-hidden="true" href="#cb2-6" tabindex="-1"></a>   Name<span class="op">:</span></span>
+<span id="cb2-7"><a aria-hidden="true" href="#cb2-7" tabindex="-1"></a>       <span class="fl">2001</span> VBT Residual Standard Select and Ultimate <span class="op">-</span> Male Nonsmoker, ANB</span>
+<span id="cb2-8"><a aria-hidden="true" href="#cb2-8" tabindex="-1"></a>   Fields<span class="op">:</span></span>
+<span id="cb2-9"><a aria-hidden="true" href="#cb2-9" tabindex="-1"></a>       (<span class="op">:</span>select, <span class="op">:</span>ultimate, <span class="op">:</span>metadata)</span>
+<span id="cb2-10"><a aria-hidden="true" href="#cb2-10" tabindex="-1"></a>   Provider<span class="op">:</span></span>
+<span id="cb2-11"><a aria-hidden="true" href="#cb2-11" tabindex="-1"></a>       Society of Actuaries</span>
+<span id="cb2-12"><a aria-hidden="true" href="#cb2-12" tabindex="-1"></a>   mort.SOA.org ID<span class="op">:</span></span>
+<span id="cb2-13"><a aria-hidden="true" href="#cb2-13" tabindex="-1"></a>       <span class="fl">1118</span></span>
+<span id="cb2-14"><a aria-hidden="true" href="#cb2-14" tabindex="-1"></a>   mort.SOA.org link<span class="op">:</span></span>
+<span id="cb2-15"><a aria-hidden="true" href="#cb2-15" tabindex="-1"></a>       https<span class="op">://</span>mort.soa.org<span class="op">/</span>ViewTable.aspx?<span class="op">&amp;</span>TableIdentity<span class="op">=</span><span class="fl">1118</span></span>
+<span id="cb2-16"><a aria-hidden="true" href="#cb2-16" tabindex="-1"></a>   Description<span class="op">:</span></span>
+<span id="cb2-17"><a aria-hidden="true" href="#cb2-17" tabindex="-1"></a>       <span class="fl">2001</span> Valuation Basic Table (VBT) Residual Standard Select and Ultimate Table <span class="op">-</span>  Male Nonsmoker.</span>
+<span id="cb2-18"><a aria-hidden="true" href="#cb2-18" tabindex="-1"></a>       Basis<span class="op">:</span> Age Nearest Birthday. </span>
+<span id="cb2-19"><a aria-hidden="true" href="#cb2-19" tabindex="-1"></a>       Minimum Select Age<span class="op">:</span> <span class="fl">0</span>. </span>
+<span id="cb2-20"><a aria-hidden="true" href="#cb2-20" tabindex="-1"></a>       Maximum Select Age<span class="op">:</span> <span class="fl">99</span>. </span>
+<span id="cb2-21"><a aria-hidden="true" href="#cb2-21" tabindex="-1"></a>       Minimum Ultimate Age<span class="op">:</span> <span class="fl">25</span>. </span>
+<span id="cb2-22"><a aria-hidden="true" href="#cb2-22" tabindex="-1"></a>       Maximum Ultimate Age<span class="op">:</span> <span class="fl">120</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>The package revolves around easy-to-access vectors which are indexed by attained age:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a aria-hidden="true" href="#cb3-1" tabindex="-1"></a>julia<span class="op">&gt;</span> vbt2001.select[<span class="fl">35</span>]          <span class="co"># vector of rates for issue age 35</span></span>
+<span id="cb3-2"><a aria-hidden="true" href="#cb3-2" tabindex="-1"></a> <span class="fl">0.00036</span></span>
+<span id="cb3-3"><a aria-hidden="true" href="#cb3-3" tabindex="-1"></a> <span class="fl">0.00048</span></span>
+<span id="cb3-4"><a aria-hidden="true" href="#cb3-4" tabindex="-1"></a> <span class="op">⋮</span></span>
+<span id="cb3-5"><a aria-hidden="true" href="#cb3-5" tabindex="-1"></a> <span class="fl">0.94729</span></span>
+<span id="cb3-6"><a aria-hidden="true" href="#cb3-6" tabindex="-1"></a> <span class="fl">1.0</span></span>
+<span id="cb3-7"><a aria-hidden="true" href="#cb3-7" tabindex="-1"></a> </span>
+<span id="cb3-8"><a aria-hidden="true" href="#cb3-8" tabindex="-1"></a>julia<span class="op">&gt;</span> vbt2001.select[<span class="fl">35</span>][<span class="fl">35</span>]      <span class="co"># issue age 35, attained age 35</span></span>
+<span id="cb3-9"><a aria-hidden="true" href="#cb3-9" tabindex="-1"></a> <span class="fl">0.00036</span></span>
+<span id="cb3-10"><a aria-hidden="true" href="#cb3-10" tabindex="-1"></a> </span>
+<span id="cb3-11"><a aria-hidden="true" href="#cb3-11" tabindex="-1"></a>julia<span class="op">&gt;</span> vbt2001.select[<span class="fl">35</span>][<span class="fl">50</span><span class="op">:</span><span class="kw">end</span>] <span class="co"># issue age 35, attained age 50 through end of table</span></span>
+<span id="cb3-12"><a aria-hidden="true" href="#cb3-12" tabindex="-1"></a><span class="fl">0.00316</span></span>
+<span id="cb3-13"><a aria-hidden="true" href="#cb3-13" tabindex="-1"></a><span class="fl">0.00345</span></span>
+<span id="cb3-14"><a aria-hidden="true" href="#cb3-14" tabindex="-1"></a> <span class="op">⋮</span></span>
+<span id="cb3-15"><a aria-hidden="true" href="#cb3-15" tabindex="-1"></a><span class="fl">0.94729</span></span>
+<span id="cb3-16"><a aria-hidden="true" href="#cb3-16" tabindex="-1"></a><span class="fl">1.0</span></span>
+<span id="cb3-17"><a aria-hidden="true" href="#cb3-17" tabindex="-1"></a></span>
+<span id="cb3-18"><a aria-hidden="true" href="#cb3-18" tabindex="-1"></a>julia<span class="op">&gt;</span> vbt2001.ultimate[<span class="fl">95</span>]        <span class="co"># ultimate vectors only need to be called with the attained age</span></span>
+<span id="cb3-19"><a aria-hidden="true" href="#cb3-19" tabindex="-1"></a> <span class="fl">0.24298</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Calculate survival and death probabilities over a range of ages:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb4-1"><a aria-hidden="true" href="#cb4-1" tabindex="-1"></a>julia<span class="op">&gt;</span> <span class="fu">survival</span>(vbt2001.ultimate,<span class="fl">30</span>,<span class="fl">40</span>) <span class="co"># the survival between ages 30 and 40</span></span>
+<span id="cb4-2"><a aria-hidden="true" href="#cb4-2" tabindex="-1"></a><span class="fl">0.9894404665434904</span></span>
+<span id="cb4-3"><a aria-hidden="true" href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a aria-hidden="true" href="#cb4-4" tabindex="-1"></a>julia<span class="op">&gt;</span> <span class="fu">decrement</span>(vbt2001.ultimate,<span class="fl">30</span>,<span class="fl">40</span>) <span class="co"># the decrement between ages 30 and 40</span></span>
+<span id="cb4-5"><a aria-hidden="true" href="#cb4-5" tabindex="-1"></a><span class="fl">0.010559533456509524</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Non-whole periods of time are supported when you specify the assumption (<code>ConstantForce()</code>, <code>UniformDeaths()</code>, or <code>Balducci()</code>) for fractional periods:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb5-1"><a aria-hidden="true" href="#cb5-1" tabindex="-1"></a>julia<span class="op">&gt;</span> <span class="fu">survival</span>(vbt2001.ultimate,<span class="fl">30</span>,<span class="fl">40.5</span>,<span class="fu">UniformDeaths</span>()) <span class="co"># the survival between ages 30 and 40.5</span></span>
+<span id="cb5-2"><a aria-hidden="true" href="#cb5-2" tabindex="-1"></a><span class="fl">0.9887676470262408</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level3" id="parametric-models">
+<h3 class="anchored" data-anchor-id="parametric-models">Parametric Models</h3>
+<p>Parametric laws include <code>Gompertz</code>, <code>Makeham</code>, <code>Weibull</code>, and the new <code>Gompertz2</code>, <code>Makeham2</code>, <code>Carriere1</code> and <code>Carriere2</code> models. A law describes an instantaneous force of mortality; use <code>decrement</code> to obtain a probability over an age interval. For example:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1"><a aria-hidden="true" href="#cb6-1" tabindex="-1"></a>m <span class="op">=</span> MortalityTables.<span class="fu">Gompertz</span>(a<span class="op">=</span><span class="fl">0.01</span>,b<span class="op">=</span><span class="fl">0.2</span>)</span>
+<span id="cb6-2"><a aria-hidden="true" href="#cb6-2" tabindex="-1"></a></span>
+<span id="cb6-3"><a aria-hidden="true" href="#cb6-3" tabindex="-1"></a><span class="fu">hazard</span>(m, <span class="fl">20</span>)          <span class="co"># instantaneous force of mortality at age 20</span></span>
+<span id="cb6-4"><a aria-hidden="true" href="#cb6-4" tabindex="-1"></a><span class="fu">decrement</span>(m, <span class="fl">20</span>, <span class="fl">21</span>)   <span class="co"># probability of death between ages 20 and 21</span></span>
+<span id="cb6-5"><a aria-hidden="true" href="#cb6-5" tabindex="-1"></a><span class="fu">decrement</span>(m,<span class="fl">20</span>,<span class="fl">25</span>)    <span class="co"># the five year cumulative mortality rate</span></span>
+<span id="cb6-6"><a aria-hidden="true" href="#cb6-6" tabindex="-1"></a><span class="fu">survival</span>(m,<span class="fl">20</span>,<span class="fl">25</span>) <span class="co"># the five year survival rate</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Use <code>curtate_life_expectancy(model_or_rates, age)</code> for expected complete future years, or <code>complete_life_expectancy(model_or_rates, age)</code> for expected remaining time including fractional years. These replace <code>life_expectancy</code> in version 3. Loading a CSV table requires <code>using CSV</code> to activate the extension.</p>
+<p><a href="https://github.com/JuliaActuary/MortalityTables.jl">MortalityTables package on Github 🡭</a></p>
+</section>
+</section>
+<section class="level2" id="actuaryutilities.jl">
+<h2 class="anchored" data-anchor-id="actuaryutilities.jl">ActuaryUtilities.jl</h2>
+<blockquote class="blockquote">
+<p>A collection of common functions/manipulations used in Actuarial Calculations.</p>
+</blockquote>
+<p>A collection of common functions/manipulations used in Actuarial Calculations.</p>
+<section class="level3" id="quickstart-1">
+<h3 class="anchored" data-anchor-id="quickstart-1">Quickstart</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb7-1"><a aria-hidden="true" href="#cb7-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">ActuaryUtilities</span></span>
+<span id="cb7-2"><a aria-hidden="true" href="#cb7-2" tabindex="-1"></a></span>
+<span id="cb7-3"><a aria-hidden="true" href="#cb7-3" tabindex="-1"></a>cfs <span class="op">=</span> [<span class="fl">5</span>, <span class="fl">5</span>, <span class="fl">105</span>]</span>
+<span id="cb7-4"><a aria-hidden="true" href="#cb7-4" tabindex="-1"></a>times    <span class="op">=</span> [<span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>]</span>
+<span id="cb7-5"><a aria-hidden="true" href="#cb7-5" tabindex="-1"></a></span>
+<span id="cb7-6"><a aria-hidden="true" href="#cb7-6" tabindex="-1"></a>discount_rate <span class="op">=</span> <span class="fl">0.03</span></span>
+<span id="cb7-7"><a aria-hidden="true" href="#cb7-7" tabindex="-1"></a></span>
+<span id="cb7-8"><a aria-hidden="true" href="#cb7-8" tabindex="-1"></a><span class="fu">present_value</span>(discount_rate, cfs, times)           <span class="co"># ≈ 105.66</span></span>
+<span id="cb7-9"><a aria-hidden="true" href="#cb7-9" tabindex="-1"></a><span class="fu">duration</span>(<span class="fu">Macaulay</span>(), discount_rate, cfs, times)    <span class="co">#   2.86</span></span>
+<span id="cb7-10"><a aria-hidden="true" href="#cb7-10" tabindex="-1"></a><span class="fu">duration</span>(discount_rate, cfs, times)                <span class="co">#   2.78</span></span>
+<span id="cb7-11"><a aria-hidden="true" href="#cb7-11" tabindex="-1"></a><span class="fu">convexity</span>(discount_rate, cfs, times)               <span class="co"># ≈ 10.63</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level3" id="features-1">
+<h3 class="anchored" data-anchor-id="features-1">Features</h3>
+<section class="level4" id="financial-maths">
+<h4 class="anchored" data-anchor-id="financial-maths">Financial Maths</h4>
+<ul>
+<li><code>duration</code>:
+<ul>
+<li><code>Macaulay()</code> and <code>Modified()</code> duration for fixed cashflows; <code>duration(DV01(), ...)</code> gives signed dollar value lost per basis-point increase</li>
+</ul></li>
+<li><code>convexity</code> for price sensitivity</li>
+<li>Flexible interest rate options via the <a href="https://github.com/JuliaActuary/FinanceModels.jl"><code>FinanceModels.jl</code></a> package.</li>
+<li><code>internal_rate_of_return</code> or <code>irr</code> to calculate the IRR given cashflows (including at timepoints like Excel’s <code>XIRR</code>)</li>
+<li><code>breakeven</code> to calculate the breakeven time for a set of cashflows</li>
+<li><code>accum_offset</code> to calculate accumulations like survivorship from a mortality vector</li>
+</ul>
+</section>
+<section class="level4" id="sensitivities-via-automatic-differentiation">
+<h4 class="anchored" data-anchor-id="sensitivities-via-automatic-differentiation">Sensitivities via Automatic Differentiation</h4>
+<p><code>sensitivities(curve, cashflows, times)</code> returns value, duration and signed DV01 for a parallel continuous-rate shift. Add <code>KeyRates(tenors)</code> for exposures to a chosen tenor grid, and <code>SecondOrder()</code> for convexity and dollar convexity:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb8-1"><a aria-hidden="true" href="#cb8-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">ActuaryUtilities</span>, <span class="bu">FinanceModels</span></span>
+<span id="cb8-2"><a aria-hidden="true" href="#cb8-2" tabindex="-1"></a></span>
+<span id="cb8-3"><a aria-hidden="true" href="#cb8-3" tabindex="-1"></a>curve <span class="op">=</span> <span class="fu">ZeroRateCurve</span>([<span class="fl">0.03</span>, <span class="fl">0.04</span>, <span class="fl">0.045</span>], [<span class="fl">1.0</span>, <span class="fl">5.0</span>, <span class="fl">10.0</span>])</span>
+<span id="cb8-4"><a aria-hidden="true" href="#cb8-4" tabindex="-1"></a>cashflows, times <span class="op">=</span> [<span class="fl">5.0</span>, <span class="fl">5.0</span>, <span class="fl">105.0</span>], [<span class="fl">1.0</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span>]</span>
+<span id="cb8-5"><a aria-hidden="true" href="#cb8-5" tabindex="-1"></a>risk <span class="op">=</span> <span class="fu">sensitivities</span>(<span class="fu">SecondOrder</span>(), <span class="fu">KeyRates</span>([<span class="fl">1.0</span>, <span class="fl">5.0</span>, <span class="fl">10.0</span>]), curve, cashflows, times)</span>
+<span id="cb8-6"><a aria-hidden="true" href="#cb8-6" tabindex="-1"></a>risk.dv01</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<ul>
+<li>Value and derivatives share the same valuation; automatic differentiation avoids a finite-difference bump size. Accuracy still depends on the model, interpolation and any calibration tolerances.</li>
+<li>Valuation callbacks support rate-dependent cashflows and separate discount, index and credit roles. The <code>IR01()</code> and <code>CS01()</code> callback forms distinguish base-rate and credit-spread exposure. For fixed cashflows discounted by <code>base + credit</code>, both equal <code>duration(DV01(), base + credit, cashflows, times)</code>.</li>
+<li>Contracts use effective duration by default, including how index rates affect their cashflows. Fixed-cashflow and contract APIs are described in the <a href="https://docs.juliaactuary.org/ActuaryUtilities/stable/upgrade/">upgrade guide</a>.</li>
+<li>Callbacks can differentiate through calibrated market quotes; Hull–White paths support sensitivities of the simulated valuation with fixed random draws.</li>
+</ul>
+</section>
+<section class="level4" id="risk-measures">
+<h4 class="anchored" data-anchor-id="risk-measures">Risk Measures</h4>
+<ul>
+<li>Calculate risk measures for a given vector of risks:
+<ul>
+<li><code>CTE</code> for the Conditional Tail Expectation, or</li>
+<li><code>VaR</code> for the percentile/Value at Risk.</li>
+</ul></li>
+</ul>
+</section>
+<section class="level4" id="insurance-mechanics">
+<h4 class="anchored" data-anchor-id="insurance-mechanics">Insurance mechanics</h4>
+<ul>
+<li><code>policy_duration(issue_date, date)</code> calculates the policy year; the former date-based <code>duration</code> method was renamed in version 6.</li>
+</ul>
+<p><a href="https://github.com/JuliaActuary/ActuaryUtilities.jl">ActuaryUtilities package on GitHub 🡭</a></p>
+</section>
+</section>
+</section>
+<section class="level2" id="lifecontingencies.jl">
+<h2 class="anchored" data-anchor-id="lifecontingencies.jl">LifeContingencies.jl</h2>
+<blockquote class="blockquote">
+<p>Common life contingent calculations with a convenient interface.</p>
+</blockquote>
+<section class="level3" id="features-2">
+<h3 class="anchored" data-anchor-id="features-2">Features</h3>
+<ul>
+<li>Integration with other JuliaActuary packages such as <a href="https://github.com/JuliaActuary/MortalityTables.jl">MortalityTables.jl</a></li>
+<li>Fast calculations, with some parts utilizing parallel processing power automatically</li>
+<li>Use functions that look more like the math you are used to (e.g. <code>A</code>, <code>ä</code>) with <a href="https://docs.julialang.org/en/v1/manual/unicode-input/index.html">Unicode support</a></li>
+<li>All of the power, speed, convenience, tooling, and ecosystem of Julia</li>
+<li>Flexible and modular modeling approach</li>
+</ul>
+</section>
+<section class="level3" id="package-overview">
+<h3 class="anchored" data-anchor-id="package-overview">Package Overview</h3>
+<ul>
+<li>Leverages <a href="https://github.com/JuliaActuary/MortalityTables.jl">MortalityTables.jl</a> for the mortality calculations</li>
+<li>Contains common insurance calculations such as:
+<ul>
+<li><code>Insurance(life,yield)</code>: Whole life</li>
+<li><code>Insurance(life,yield,n)</code>: Term life for <code>n</code> years</li>
+<li><code>ä(life,yield)</code>: <code>present_value</code> of life-contingent annuity</li>
+<li><code>ä(life,yield,n)</code>: <code>present_value</code> of life-contingent annuity due for <code>n</code> years</li>
+</ul></li>
+<li>Contains various commutation functions such as <code>D(x)</code>,<code>M(x)</code>,<code>C(x)</code>, etc.</li>
+<li><code>SingleLife</code> and <code>JointLife</code> capable</li>
+<li>Interest rate mechanics via FinanceCore; compatible FinanceModels curves can also be used</li>
+<li><a href="https://docs.juliaactuary.org/LifeContingencies/stable/">LifeContingencies documentation</a></li>
+</ul>
+</section>
+<section class="level3" id="examples">
+<h3 class="anchored" data-anchor-id="examples">Examples</h3>
+<section class="level4" id="basic-functions">
+<h4 class="anchored" data-anchor-id="basic-functions">Basic Functions</h4>
+<p>In a separate project with LifeContingencies 2.5, FinanceCore 2 and MortalityTables 2, calculate values for a 30-year-old male nonsmoker using the 2001 VBT table and a 5% annual effective interest rate. <code>Pkg.add(["LifeContingencies", "FinanceCore", "MortalityTables"])</code> resolves that compatible set in an empty project.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb9-1"><a aria-hidden="true" href="#cb9-1" tabindex="-1"></a></span>
+<span id="cb9-2"><a aria-hidden="true" href="#cb9-2" tabindex="-1"></a><span class="im">using</span> <span class="bu">LifeContingencies</span></span>
+<span id="cb9-3"><a aria-hidden="true" href="#cb9-3" tabindex="-1"></a><span class="im">using</span> <span class="bu">MortalityTables</span></span>
+<span id="cb9-4"><a aria-hidden="true" href="#cb9-4" tabindex="-1"></a><span class="im">using</span> <span class="bu">FinanceCore</span></span>
+<span id="cb9-5"><a aria-hidden="true" href="#cb9-5" tabindex="-1"></a><span class="im">import</span> <span class="bu">LifeContingencies</span>: V, ä     <span class="co"># pull the shortform notation into scope</span></span>
+<span id="cb9-6"><a aria-hidden="true" href="#cb9-6" tabindex="-1"></a></span>
+<span id="cb9-7"><a aria-hidden="true" href="#cb9-7" tabindex="-1"></a><span class="co"># load mortality rates from MortalityTables.jl</span></span>
+<span id="cb9-8"><a aria-hidden="true" href="#cb9-8" tabindex="-1"></a>vbt2001 <span class="op">=</span> MortalityTables.<span class="fu">table</span>(<span class="st">"2001 VBT Residual Standard Select and Ultimate - Male Nonsmoker, ANB"</span>)</span>
+<span id="cb9-9"><a aria-hidden="true" href="#cb9-9" tabindex="-1"></a></span>
+<span id="cb9-10"><a aria-hidden="true" href="#cb9-10" tabindex="-1"></a>issue_age <span class="op">=</span> <span class="fl">30</span></span>
+<span id="cb9-11"><a aria-hidden="true" href="#cb9-11" tabindex="-1"></a>life <span class="op">=</span> <span class="fu">SingleLife</span>(                 <span class="co"># The life underlying the risk</span></span>
+<span id="cb9-12"><a aria-hidden="true" href="#cb9-12" tabindex="-1"></a>    mortality <span class="op">=</span> vbt2001.select[issue_age],    <span class="co"># -- Mortality rates</span></span>
+<span id="cb9-13"><a aria-hidden="true" href="#cb9-13" tabindex="-1"></a>)</span>
+<span id="cb9-14"><a aria-hidden="true" href="#cb9-14" tabindex="-1"></a></span>
+<span id="cb9-15"><a aria-hidden="true" href="#cb9-15" tabindex="-1"></a>yield <span class="op">=</span> <span class="fu">Periodic</span>(<span class="fl">0.05</span>, <span class="fl">1</span>)</span>
+<span id="cb9-16"><a aria-hidden="true" href="#cb9-16" tabindex="-1"></a></span>
+<span id="cb9-17"><a aria-hidden="true" href="#cb9-17" tabindex="-1"></a>lc <span class="op">=</span> <span class="fu">LifeContingency</span>(life, yield)  <span class="co"># LifeContingency joins the risk with interest</span></span>
+<span id="cb9-18"><a aria-hidden="true" href="#cb9-18" tabindex="-1"></a></span>
+<span id="cb9-19"><a aria-hidden="true" href="#cb9-19" tabindex="-1"></a></span>
+<span id="cb9-20"><a aria-hidden="true" href="#cb9-20" tabindex="-1"></a>ins <span class="op">=</span> <span class="fu">Insurance</span>(lc)                <span class="co"># Whole Life insurance</span></span>
+<span id="cb9-21"><a aria-hidden="true" href="#cb9-21" tabindex="-1"></a>ins <span class="op">=</span> <span class="fu">Insurance</span>(life, yield)       <span class="co"># alternate way to construct</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>With the above life contingent data, we can calculate vectors of relevant information:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a aria-hidden="true" href="#cb10-1" tabindex="-1"></a><span class="fu">cashflows</span>(ins)                     <span class="co"># A vector of the unit cashflows</span></span>
+<span id="cb10-2"><a aria-hidden="true" href="#cb10-2" tabindex="-1"></a><span class="fu">timepoints</span>(ins)                    <span class="co"># The timepoints associated with the cashflows</span></span>
+<span id="cb10-3"><a aria-hidden="true" href="#cb10-3" tabindex="-1"></a><span class="fu">survival</span>(ins)                      <span class="co"># The survival vector</span></span>
+<span id="cb10-4"><a aria-hidden="true" href="#cb10-4" tabindex="-1"></a><span class="fu">benefit</span>(ins)                       <span class="co"># The unit benefit vector</span></span>
+<span id="cb10-5"><a aria-hidden="true" href="#cb10-5" tabindex="-1"></a><span class="fu">probability</span>(ins)                   <span class="co"># The probability of benefit payment</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Some of the above will return lazy results. For example, <code>cashflows(ins)</code> will return a <code>Generator</code> which can be efficiently used in most places you’d use a vector of cashflows (e.g. <code>pv(...)</code> or <code>sum(...)</code>) but has the advantage of being non-allocating (less memory used, faster computations). To get a computed vector instead of the generator, simply call <code>collect(...)</code> on the result: <code>collect(cashflows(ins))</code>.</p>
+<p>Or calculate summary scalars:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb11-1"><a aria-hidden="true" href="#cb11-1" tabindex="-1"></a><span class="fu">present_value</span>(ins)                 <span class="co"># The actuarial present value</span></span>
+<span id="cb11-2"><a aria-hidden="true" href="#cb11-2" tabindex="-1"></a><span class="fu">premium_net</span>(lc)                    <span class="co"># Net whole life premium </span></span>
+<span id="cb11-3"><a aria-hidden="true" href="#cb11-3" tabindex="-1"></a><span class="fu">V</span>(lc,<span class="fl">5</span>)                            <span class="co"># Net premium reserve for whole life insurance at time 5</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Other types of life contingent benefits:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a aria-hidden="true" href="#cb12-1" tabindex="-1"></a><span class="fu">Insurance</span>(lc,<span class="fl">10</span>)                 <span class="co"># 10 year term insurance</span></span>
+<span id="cb12-2"><a aria-hidden="true" href="#cb12-2" tabindex="-1"></a><span class="fu">AnnuityImmediate</span>(lc)               <span class="co"># Whole life annuity immediate</span></span>
+<span id="cb12-3"><a aria-hidden="true" href="#cb12-3" tabindex="-1"></a><span class="fu">AnnuityDue</span>(lc)                     <span class="co"># Whole life annuity due</span></span>
+<span id="cb12-4"><a aria-hidden="true" href="#cb12-4" tabindex="-1"></a><span class="fu">ä</span>(lc)                              <span class="co"># Shortform notation</span></span>
+<span id="cb12-5"><a aria-hidden="true" href="#cb12-5" tabindex="-1"></a><span class="fu">ä</span>(lc, <span class="fl">5</span>)                           <span class="co"># 5 year annuity due</span></span>
+<span id="cb12-6"><a aria-hidden="true" href="#cb12-6" tabindex="-1"></a><span class="fu">ä</span>(lc, <span class="fl">5</span>, certain<span class="op">=</span><span class="fl">5</span>,frequency<span class="op">=</span><span class="fl">4</span>)    <span class="co"># 5 year annuity due, with 5 year certain payable 4x per year</span></span>
+<span id="cb12-7"><a aria-hidden="true" href="#cb12-7" tabindex="-1"></a><span class="op">...</span>                                <span class="co"># and more!</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level4" id="constructing-lives">
+<h4 class="anchored" data-anchor-id="constructing-lives">Constructing Lives</h4>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb13-1"><a aria-hidden="true" href="#cb13-1" tabindex="-1"></a><span class="fu">SingleLife</span>(vbt2001.select[<span class="fl">50</span>])                 <span class="co"># no keywords, just a mortality vector</span></span>
+<span id="cb13-2"><a aria-hidden="true" href="#cb13-2" tabindex="-1"></a><span class="fu">SingleLife</span>(vbt2001.select[<span class="fl">50</span>],issue_age <span class="op">=</span> <span class="fl">60</span>)  <span class="co"># select at 50, but now 60</span></span>
+<span id="cb13-3"><a aria-hidden="true" href="#cb13-3" tabindex="-1"></a><span class="fu">SingleLife</span>(vbt2001.select,issue_age <span class="op">=</span> <span class="fl">50</span>)      <span class="co"># use issue_age to pick the right select vector</span></span>
+<span id="cb13-4"><a aria-hidden="true" href="#cb13-4" tabindex="-1"></a><span class="fu">SingleLife</span>(mortality<span class="op">=</span>vbt2001.select,issue_age <span class="op">=</span> <span class="fl">50</span>) <span class="co"># mort can also be a keyword</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p><a href="https://github.com/JuliaActuary/LifeContingencies.jl">LifeContingencies package on GitHub 🡭</a></p>
+</section>
+</section>
+</section>
+<section class="level2" id="financemodels.jl">
+<h2 class="anchored" data-anchor-id="financemodels.jl">FinanceModels.jl</h2>
+<blockquote class="blockquote">
+<p>Flexible and composable yield curves and interest functions.</p>
+</blockquote>
+<p><strong>FinanceModels.jl</strong> provides a set of composable contracts, models, and functions that allow for modeling of both simple and complex financial instruments. The resulting models, such as discount rates or term structures, can then be used across the JuliaActuary ecosystem to perform actuarial and financial analysis.</p>
+<p>Additionally, the models can be used to project contracts through time: most basically as a series of cashflows but more complex output can be defined for contracts.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img alt="Yields Curve Fitting in FinanceModels.jl" class="img-fluid figure-img" decoding="async" height="400" loading="eager" src="./assets/yield-curves.gif" width="600"/></p>
+<figcaption>Yields Curve Fitting in FinanceModels.jl</figcaption>
+</figure>
+</div>
+<section class="level3" id="quickstart-2">
+<h3 class="anchored" data-anchor-id="quickstart-2">QuickStart</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a aria-hidden="true" href="#cb14-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">FinanceModels</span></span>
+<span id="cb14-2"><a aria-hidden="true" href="#cb14-2" tabindex="-1"></a></span>
+<span id="cb14-3"><a aria-hidden="true" href="#cb14-3" tabindex="-1"></a><span class="co"># a set of market-observed prices we wish to calibrate the model to</span></span>
+<span id="cb14-4"><a aria-hidden="true" href="#cb14-4" tabindex="-1"></a><span class="co"># annual effective unless otherwise specified</span></span>
+<span id="cb14-5"><a aria-hidden="true" href="#cb14-5" tabindex="-1"></a>q_rate <span class="op">=</span> <span class="fu">ZCBYield</span>([<span class="fl">0.01</span>,<span class="fl">0.02</span>,<span class="fl">0.03</span>]);</span>
+<span id="cb14-6"><a aria-hidden="true" href="#cb14-6" tabindex="-1"></a>q_spread <span class="op">=</span> <span class="fu">ZCBYield</span>([<span class="fl">0.01</span>,<span class="fl">0.01</span>,<span class="fl">0.01</span>]);</span>
+<span id="cb14-7"><a aria-hidden="true" href="#cb14-7" tabindex="-1"></a></span>
+<span id="cb14-8"><a aria-hidden="true" href="#cb14-8" tabindex="-1"></a><span class="co"># bootstrap a linear spline yield model</span></span>
+<span id="cb14-9"><a aria-hidden="true" href="#cb14-9" tabindex="-1"></a>model_rate <span class="op">=</span> <span class="fu">fit</span>(Spline.<span class="fu">Linear</span>(),q_rate,Fit.<span class="fu">Bootstrap</span>());</span>
+<span id="cb14-10"><a aria-hidden="true" href="#cb14-10" tabindex="-1"></a>model_spread <span class="op">=</span> <span class="fu">fit</span>(Spline.<span class="fu">Linear</span>(),q_spread,Fit.<span class="fu">Bootstrap</span>());</span>
+<span id="cb14-11"><a aria-hidden="true" href="#cb14-11" tabindex="-1"></a></span>
+<span id="cb14-12"><a aria-hidden="true" href="#cb14-12" tabindex="-1"></a><span class="co"># the zero rate is the combination of the two underlying rates</span></span>
+<span id="cb14-13"><a aria-hidden="true" href="#cb14-13" tabindex="-1"></a><span class="fu">zero</span>(model_spread <span class="op">+</span> model_rate,<span class="fl">1</span>) <span class="co"># ≈ 0.02</span></span>
+<span id="cb14-14"><a aria-hidden="true" href="#cb14-14" tabindex="-1"></a></span>
+<span id="cb14-15"><a aria-hidden="true" href="#cb14-15" tabindex="-1"></a><span class="co"># combining models composes the discount factors multiplicatively</span></span>
+<span id="cb14-16"><a aria-hidden="true" href="#cb14-16" tabindex="-1"></a><span class="fu">discount</span>(model_spread <span class="op">+</span> model_rate,<span class="fl">0</span>,<span class="fl">3</span>) <span class="op">≈</span> <span class="fu">discount</span>(model_spread,<span class="fl">0</span>,<span class="fl">3</span>) <span class="op">*</span> <span class="fu">discount</span>(model_rate,<span class="fl">0</span>,<span class="fl">3</span>)   <span class="co"># true</span></span>
+<span id="cb14-17"><a aria-hidden="true" href="#cb14-17" tabindex="-1"></a></span>
+<span id="cb14-18"><a aria-hidden="true" href="#cb14-18" tabindex="-1"></a><span class="co"># compute the present value of a contract (a cashflow of 10 at time 3)</span></span>
+<span id="cb14-19"><a aria-hidden="true" href="#cb14-19" tabindex="-1"></a><span class="fu">present_value</span>(model_rate,<span class="fu">Cashflow</span>(<span class="fl">10</span>,<span class="fl">3</span>)) <span class="co"># 9.15...</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level3" id="overview-of-financemodels">
+<h3 class="anchored" data-anchor-id="overview-of-financemodels">Overview of FinanceModels</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img alt="A conceptual sketch of FinanceModels.jl" class="img-fluid figure-img" decoding="async" height="774" loading="lazy" src="./assets/relations.png" width="2075"/></p>
+<figcaption>A conceptual sketch of FinanceModels.jl</figcaption>
+</figure>
+</div>
+<p>Often we start with observed or assumed values for existing contracts. We want to then use those assumed values to extend the valuation logic to new contracts. For example, we may have a set of bond yields which we then want to discount a series of insurance obligations.</p>
+<p>In the language of FinanceModels, we would have a set of <code>Quote</code>s which are used to fit a <code>Model</code>. That model is then used to <code>discount</code> a new series of cashflows.</p>
+<p>That’s just an example, and we can use the various components in different ways depending on the objective of the analysis.</p>
+</section>
+<section class="level3" id="contracts-and-quotes">
+<h3 class="anchored" data-anchor-id="contracts-and-quotes">Contracts and Quotes</h3>
+<p>Contracts are a way to represent financial obligations. These can be valued using a model, projected into a future steam of values, or combined with assumed prices as a <code>Quote</code>.</p>
+<p>Included are a number of primitives and convenience methods for contracts:</p>
+<p>Existing <code>struct</code>s:</p>
+<ul>
+<li><code>Cashflow</code></li>
+<li><code>Bond.Fixed</code></li>
+<li><code>Bond.Floating</code></li>
+<li><code>Forward</code> (an obligation with a forward start time)</li>
+<li><code>Composite</code> (combine two other contracts, e.g. into a swap)</li>
+<li><code>Option.EuroCall</code>, <code>Option.EuroPut</code></li>
+<li><code>CommonEquity</code></li>
+<li><code>Option.Cap</code>, <code>Option.Floor</code>, <code>Option.Swaption</code> (interest rate derivatives)</li>
+</ul>
+<p>Commonly, we deal with conventions that imply a contract and an observed price. For example, we may talk about a treasury yield of <code>0.03</code>. This is a description that implies a <code>Quote</code>ed price for an underling fixed bond. In FinanceModels, we could use <code>CMTYield(rate,tenor)</code> which would create a <code>Quote(price,Bond.Fixed(...))</code>. In this way, we can conveniently create a number of <code>Quote</code>s which can be used to fit models. Such convenience methods include:</p>
+<ul>
+<li><code>ZCBYield</code></li>
+<li><code>ZCBPrice</code></li>
+<li><code>CMTYield</code></li>
+<li><code>ParYield</code></li>
+<li><code>ParSwapYield</code> (supply <code>frequency</code> explicitly)</li>
+<li><code>OISYield</code></li>
+<li><code>ForwardYield</code></li>
+</ul>
+<p>FinanceModels offers a way to define new contracts as well.</p>
+<section class="level4" id="cashflows">
+<h4 class="anchored" data-anchor-id="cashflows">Cashflows</h4>
+<p>A <code>Cashflow</code>s obligation are themselves a contract, but other contracts can be considered as essentially anything that can be combined with assumptions (a <strong>model</strong>) to derive a collection of cashflows.</p>
+<p>For example, a obligation that pays 1.75 at time 2 could be represented as: <code>Cashflow(1.75,2)</code>.</p>
+</section>
+</section>
+<section class="level3" id="models">
+<h3 class="anchored" data-anchor-id="models">Models</h3>
+<p>Models are objects that can be fit to observed prices and then subsequently used to make valuations of other cashflows/contracts.</p>
+<p>Yield models include:</p>
+<ul>
+<li><code>Yield.Constant</code></li>
+<li><code>ZeroRateCurve</code> for direct interpolation; <code>Spline.Linear()</code> for exact bootstrapping and <code>Fit.Loss</code> for other spline fits</li>
+<li><code>Yield.SmithWilson</code></li>
+<li><code>Yield.NelsonSiegel</code></li>
+<li><code>Yield.NelsonSiegelSvensson</code></li>
+</ul>
+<section class="level4" id="yield-related-functions">
+<h4 class="anchored" data-anchor-id="yield-related-functions">Yield-related functions</h4>
+<p>The models can be used to compute various rates of interest:</p>
+<ul>
+<li><code>discount(curve,from,to)</code> or <code>discount(curve,to)</code> gives the discount factor</li>
+<li><code>accumulation(curve,from,to)</code> or <code>accumulation(curve,to)</code> gives the accumulation factor</li>
+<li><code>zero(curve,time)</code> gives the zero-coupon spot rate for the given time (returned as a <code>Continuous</code> <code>Rate</code>).</li>
+<li><code>forward(curve,from,to)</code> gives the zero rate between the two given times</li>
+<li><code>par(curve,time;frequency=2)</code> gives the coupon-paying par equivalent rate for the given time.</li>
+</ul>
+</section>
+<section class="level4" id="zeroratecurve-direct-construction">
+<h4 class="anchored" data-anchor-id="zeroratecurve-direct-construction"><code>ZeroRateCurve</code> — Direct Construction</h4>
+<p>Construct a zero-rate curve directly from rates and tenors without fitting:</p>
+<ul>
+<li>Multiple interpolation options (MonotoneConvex default, Linear, PCHIP, Cubic, Akima)</li>
+<li>ForwardDiff-compatible for AD-based sensitivities (key rate durations, DV01, convexity)</li>
+</ul>
+</section>
+<section class="level4" id="stochastic-short-rate-models">
+<h4 class="anchored" data-anchor-id="stochastic-short-rate-models">Stochastic Short-Rate Models</h4>
+<ul>
+<li><code>ShortRate.Vasicek</code>, <code>ShortRate.CoxIngersollRoss</code>, <code>ShortRate.HullWhite</code></li>
+<li><code>simulate()</code> for Monte Carlo rate path generation</li>
+<li><code>pv_mc()</code> for expected present values under stochastic rates</li>
+<li>Closed-form pricing for caps, floors, swaptions (Gaussian models)</li>
+</ul>
+<p>Other models include:</p>
+<ul>
+<li><code>Equity.BlackScholesMerton</code> derivative valuation and the qualified <code>FinanceModels.eurocall</code> / <code>FinanceModels.europut</code> pricing functions</li>
+</ul>
+</section>
+</section>
+<section class="level3" id="projections">
+<h3 class="anchored" data-anchor-id="projections">Projections</h3>
+<p>Most basically, we can project a contract into a series of <code>Cashflow</code>s:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb15-1"><a aria-hidden="true" href="#cb15-1" tabindex="-1"></a>julia<span class="op">&gt;</span> b <span class="op">=</span> Bond.<span class="fu">Fixed</span>(<span class="fl">0.04</span>,<span class="fu">Periodic</span>(<span class="fl">2</span>),<span class="fl">3</span>)</span>
+<span id="cb15-2"><a aria-hidden="true" href="#cb15-2" tabindex="-1"></a>FinanceModels.Bond.<span class="fu">Fixed</span><span class="dt">{Periodic, Float64, Int64}</span>(<span class="fl">0.04</span>, <span class="fu">Periodic</span>(<span class="fl">2</span>), <span class="fl">3</span>)</span>
+<span id="cb15-3"><a aria-hidden="true" href="#cb15-3" tabindex="-1"></a></span>
+<span id="cb15-4"><a aria-hidden="true" href="#cb15-4" tabindex="-1"></a>julia<span class="op">&gt;</span> <span class="fu">collect</span>(b)</span>
+<span id="cb15-5"><a aria-hidden="true" href="#cb15-5" tabindex="-1"></a><span class="fl">6</span><span class="op">-</span>element <span class="dt">Vector</span>{Cashflow{<span class="dt">Float64</span>, <span class="dt">Float64</span>}}<span class="op">:</span></span>
+<span id="cb15-6"><a aria-hidden="true" href="#cb15-6" tabindex="-1"></a> <span class="fu">Cashflow</span><span class="dt">{Float64, Float64}</span>(<span class="fl">0.02</span>, <span class="fl">0.5</span>)</span>
+<span id="cb15-7"><a aria-hidden="true" href="#cb15-7" tabindex="-1"></a> <span class="fu">Cashflow</span><span class="dt">{Float64, Float64}</span>(<span class="fl">0.02</span>, <span class="fl">1.0</span>)</span>
+<span id="cb15-8"><a aria-hidden="true" href="#cb15-8" tabindex="-1"></a> <span class="fu">Cashflow</span><span class="dt">{Float64, Float64}</span>(<span class="fl">0.02</span>, <span class="fl">1.5</span>)</span>
+<span id="cb15-9"><a aria-hidden="true" href="#cb15-9" tabindex="-1"></a> <span class="fu">Cashflow</span><span class="dt">{Float64, Float64}</span>(<span class="fl">0.02</span>, <span class="fl">2.0</span>)</span>
+<span id="cb15-10"><a aria-hidden="true" href="#cb15-10" tabindex="-1"></a> <span class="fu">Cashflow</span><span class="dt">{Float64, Float64}</span>(<span class="fl">0.02</span>, <span class="fl">2.5</span>)</span>
+<span id="cb15-11"><a aria-hidden="true" href="#cb15-11" tabindex="-1"></a> <span class="fu">Cashflow</span><span class="dt">{Float64, Float64}</span>(<span class="fl">1.02</span>, <span class="fl">3.0</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>For a contract whose cashflows depend on a model, construct a valuation context. <code>Models(discount; index)</code> supplies the discount curve and the curve used to project floating payments:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb16-1"><a aria-hidden="true" href="#cb16-1" tabindex="-1"></a>discount_curve <span class="op">=</span> Yield.<span class="fu">Constant</span>(<span class="fl">0.03</span>)</span>
+<span id="cb16-2"><a aria-hidden="true" href="#cb16-2" tabindex="-1"></a>index_curve <span class="op">=</span> Yield.<span class="fu">Constant</span>(<span class="fl">0.04</span>)</span>
+<span id="cb16-3"><a aria-hidden="true" href="#cb16-3" tabindex="-1"></a>floater <span class="op">=</span> Bond.<span class="fu">Floating</span>(<span class="fl">0.01</span>, <span class="fu">Periodic</span>(<span class="fl">4</span>), <span class="fl">2.0</span>, <span class="op">:</span>index)</span>
+<span id="cb16-4"><a aria-hidden="true" href="#cb16-4" tabindex="-1"></a>ctx <span class="op">=</span> <span class="fu">Models</span>(discount_curve; index <span class="op">=</span> index_curve)</span>
+<span id="cb16-5"><a aria-hidden="true" href="#cb16-5" tabindex="-1"></a></span>
+<span id="cb16-6"><a aria-hidden="true" href="#cb16-6" tabindex="-1"></a><span class="fu">present_value</span>(ctx, floater)              <span class="co"># value the contract under the context</span></span>
+<span id="cb16-7"><a aria-hidden="true" href="#cb16-7" tabindex="-1"></a><span class="fu">collect</span>(<span class="fu">Projection</span>(floater, ctx))        <span class="co"># inspect its projected cashflows</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Custom contracts can provide a cashflow projection or a closed-form <code>present_value(ctx, contract)</code> method. See the <a href="https://docs.juliaactuary.org/FinanceModels/stable/migration/">FinanceModels migration guide</a> for extending the current interface.</p>
+</section>
+<section class="level3" id="fitting-models">
+<h3 class="anchored" data-anchor-id="fitting-models">Fitting Models</h3>
+<pre class="plaintext"><code>       Model                                                               Method
+          |                                                                   |
+    |------------|                                                     |---------------|
+fit(Spline.Linear(), CMTYield.([0.04,0.05,0.055,0.06,0.065],[1,2,3,4,5]), Fit.Bootstrap())
+                    |-------------------------------------------------|
+                                              |
+                                              Quotes</code></pre>
+<ul>
+<li><strong>Model</strong> could be <code>Spline.Linear()</code>, <code>Yield.NelsonSiegelSvensson()</code>, <code>Equity.BlackScholesMerton(...)</code>, etc.</li>
+<li><strong>Quote</strong> could be built by <code>CMTYield</code> or <code>ParYield</code>, or explicitly as <code>Quote(price, Option.EuroCall(...))</code>.</li>
+<li><strong>Method</strong> could be <code>Fit.Loss(x-&gt;x^2)</code>, <code>Fit.Loss(x-&gt;abs(x))</code>, <code>Fit.Bootstrap()</code>, etc.</li>
+</ul>
+<p><code>Fit.Bootstrap()</code> supports linear splines only. Fit quadratic, cubic and other interpolation strategies to all quotes with <code>Fit.Loss(x -&gt; x^2)</code>, or construct <code>ZeroRateCurve</code> directly when the inputs are already zero rates. Spline curves hold the first zero rate flat before the first knot and use flat-forward extrapolation beyond the last knot by default.</p>
+<p><code>implied_quote(curve, CMTYield, maturity)</code> reads an instrument quote from a curve. <code>Yield.Blend</code> combines curves in discount-factor, zero-rate or forward-rate space; its weights represent a blend rather than adding two full discount curves.</p>
+<section class="level4" id="using-models">
+<h4 class="anchored" data-anchor-id="using-models">Using Models</h4>
+<p>After being fit, models can be used to value contracts:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb18-1"><a aria-hidden="true" href="#cb18-1" tabindex="-1"></a><span class="fu">present_value</span>(model,cashflows)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Additionally, <a href="https://github.com/JuliaActuary/ActuaryUtilities.jl">ActuaryUtilities.jl</a> offers a number of other methods that can be used, such as <code>duration</code>, <code>convexity</code> and <code>sensitivities</code> which can be used for analysis with the fitted models.</p>
+</section>
+</section>
+<section class="level3" id="rates">
+<h3 class="anchored" data-anchor-id="rates">Rates</h3>
+<p>Rates are types that wrap scalar values to provide information about how to determine <code>discount</code> and <code>accumulation</code> factors.</p>
+<p>There are two <code>Frequency</code> types:</p>
+<ul>
+<li><code>Periodic(m)</code> for rates that compound <code>m</code> times per period (e.g. <code>m</code> times per year if working with annual rates).</li>
+<li><code>Continuous()</code> for continuously compounding rates.</li>
+</ul>
+<section class="level4" id="examples-1">
+<h4 class="anchored" data-anchor-id="examples-1">Examples</h4>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb19-1"><a aria-hidden="true" href="#cb19-1" tabindex="-1"></a><span class="fu">Continuous</span>(<span class="fl">0.05</span>)       <span class="co"># 5% continuously compounded</span></span>
+<span id="cb19-2"><a aria-hidden="true" href="#cb19-2" tabindex="-1"></a><span class="fu">Periodic</span>(<span class="fl">0.05</span>,<span class="fl">2</span>)       <span class="co"># 5% compounded twice per period</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>These are both subtypes of the parent <code>Rate</code> type and are instantiated as:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb20-1"><a aria-hidden="true" href="#cb20-1" tabindex="-1"></a><span class="fu">Rate</span>(<span class="fl">0.05</span>,<span class="fu">Continuous</span>())       <span class="co"># 5% continuously compounded</span></span>
+<span id="cb20-2"><a aria-hidden="true" href="#cb20-2" tabindex="-1"></a><span class="fu">Rate</span>(<span class="fl">0.05</span>,<span class="fu">Periodic</span>(<span class="fl">2</span>))        <span class="co"># 5% compounded twice per period</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Rates can also be constructed by specifying the <code>Frequency</code> and then passing a scalar rate:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb21-1"><a aria-hidden="true" href="#cb21-1" tabindex="-1"></a><span class="fu">Periodic</span>(<span class="fl">1</span>)(<span class="fl">0.05</span>)</span>
+<span id="cb21-2"><a aria-hidden="true" href="#cb21-2" tabindex="-1"></a><span class="fu">Continuous</span>()(<span class="fl">0.05</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level4" id="conversion">
+<h4 class="anchored" data-anchor-id="conversion">Conversion</h4>
+<p>Convert rates between different types with <code>convert</code>. E.g.:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb22-1"><a aria-hidden="true" href="#cb22-1" tabindex="-1"></a>r <span class="op">=</span> <span class="fu">Rate</span>(<span class="fl">0.01</span>, FinanceModels.<span class="fu">Periodic</span>(<span class="fl">12</span>))             <span class="co"># rate that compounds 12 times per rate period (ie monthly)</span></span>
+<span id="cb22-2"><a aria-hidden="true" href="#cb22-2" tabindex="-1"></a></span>
+<span id="cb22-3"><a aria-hidden="true" href="#cb22-3" tabindex="-1"></a><span class="fu">convert</span>(FinanceModels.<span class="fu">Periodic</span>(<span class="fl">1</span>),r)                  <span class="co"># convert monthly rate to annual effective</span></span>
+<span id="cb22-4"><a aria-hidden="true" href="#cb22-4" tabindex="-1"></a><span class="fu">convert</span>(FinanceModels.<span class="fu">Continuous</span>(),r)          <span class="co"># convert monthly rate to continuous</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level4" id="arithmetic">
+<h4 class="anchored" data-anchor-id="arithmetic">Arithmetic</h4>
+<p>Rate arithmetic preserves the compounding convention. Convert rates to the same frequency before adding or comparing different conventions, for example <code>annual + convert(Periodic(1), continuous)</code>. Multiplying a rate by a scalar scales its quoted rate. Adding yield curves has a different meaning: it multiplies their discount factors.</p>
+<p><a href="https://github.com/JuliaActuary/FinanceModels.jl">FinanceModels package on GitHub 🡭</a></p>
+<!-- =============================
+     ExperienceAnalysis
+    ============================== -->
+</section>
+</section>
+</section>
+<section class="level2" id="experienceanalysis.jl">
+<h2 class="anchored" data-anchor-id="experienceanalysis.jl">ExperienceAnalysis.jl</h2>
+<blockquote class="blockquote">
+<p>Meeting your exposure calculation needs.</p>
+</blockquote>
+<section class="level3" id="quickstart-3">
+<h3 class="anchored" data-anchor-id="quickstart-3">Quickstart</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb23-1"><a aria-hidden="true" href="#cb23-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">ExperienceAnalysis</span>, <span class="bu">DataFrames</span>, <span class="bu">Dates</span>, <span class="bu">DayCounts</span></span>
+<span id="cb23-2"><a aria-hidden="true" href="#cb23-2" tabindex="-1"></a></span>
+<span id="cb23-3"><a aria-hidden="true" href="#cb23-3" tabindex="-1"></a>df <span class="op">=</span> <span class="fu">DataFrame</span>(</span>
+<span id="cb23-4"><a aria-hidden="true" href="#cb23-4" tabindex="-1"></a>    policy_id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>,</span>
+<span id="cb23-5"><a aria-hidden="true" href="#cb23-5" tabindex="-1"></a>    issue_date <span class="op">=</span> [<span class="fu">Date</span>(<span class="fl">2020</span>,<span class="fl">5</span>,<span class="fl">10</span>), <span class="fu">Date</span>(<span class="fl">2020</span>,<span class="fl">4</span>,<span class="fl">5</span>), <span class="fu">Date</span>(<span class="fl">2019</span>, <span class="fl">3</span>, <span class="fl">10</span>)],</span>
+<span id="cb23-6"><a aria-hidden="true" href="#cb23-6" tabindex="-1"></a>    end_date <span class="op">=</span> [<span class="fu">Date</span>(<span class="fl">2022</span>, <span class="fl">6</span>, <span class="fl">10</span>), <span class="fu">Date</span>(<span class="fl">2022</span>, <span class="fl">8</span>, <span class="fl">10</span>), <span class="fu">Date</span>(<span class="fl">2022</span>,<span class="fl">12</span>,<span class="fl">31</span>)],</span>
+<span id="cb23-7"><a aria-hidden="true" href="#cb23-7" tabindex="-1"></a>    status <span class="op">=</span> [<span class="st">"claim"</span>, <span class="st">"lapse"</span>, <span class="st">"inforce"</span>]</span>
+<span id="cb23-8"><a aria-hidden="true" href="#cb23-8" tabindex="-1"></a>)</span>
+<span id="cb23-9"><a aria-hidden="true" href="#cb23-9" tabindex="-1"></a></span>
+<span id="cb23-10"><a aria-hidden="true" href="#cb23-10" tabindex="-1"></a>df.policy_year <span class="op">=</span> <span class="fu">exposure</span>.(</span>
+<span id="cb23-11"><a aria-hidden="true" href="#cb23-11" tabindex="-1"></a>    ExperienceAnalysis.<span class="fu">Anniversary</span>(<span class="fu">Year</span>(<span class="fl">1</span>)),</span>
+<span id="cb23-12"><a aria-hidden="true" href="#cb23-12" tabindex="-1"></a>    df.issue_date,</span>
+<span id="cb23-13"><a aria-hidden="true" href="#cb23-13" tabindex="-1"></a>    df.end_date,</span>
+<span id="cb23-14"><a aria-hidden="true" href="#cb23-14" tabindex="-1"></a>    df.status <span class="op">.==</span> <span class="st">"claim"</span>; <span class="co"># continued exposure</span></span>
+<span id="cb23-15"><a aria-hidden="true" href="#cb23-15" tabindex="-1"></a>    study_start <span class="op">=</span> <span class="fu">Date</span>(<span class="fl">2020</span>, <span class="fl">1</span>, <span class="fl">1</span>),</span>
+<span id="cb23-16"><a aria-hidden="true" href="#cb23-16" tabindex="-1"></a>    study_end <span class="op">=</span> <span class="fu">Date</span>(<span class="fl">2022</span>, <span class="fl">12</span>, <span class="fl">31</span>)</span>
+<span id="cb23-17"><a aria-hidden="true" href="#cb23-17" tabindex="-1"></a>)</span>
+<span id="cb23-18"><a aria-hidden="true" href="#cb23-18" tabindex="-1"></a></span>
+<span id="cb23-19"><a aria-hidden="true" href="#cb23-19" tabindex="-1"></a>df <span class="op">=</span> <span class="fu">flatten</span>(df, <span class="op">:</span>policy_year)</span>
+<span id="cb23-20"><a aria-hidden="true" href="#cb23-20" tabindex="-1"></a></span>
+<span id="cb23-21"><a aria-hidden="true" href="#cb23-21" tabindex="-1"></a>df.exposure_fraction <span class="op">=</span></span>
+<span id="cb23-22"><a aria-hidden="true" href="#cb23-22" tabindex="-1"></a>        <span class="fu">map</span>(<span class="cn">e</span> <span class="op">-&gt;</span> <span class="fu">yearfrac</span>(<span class="cn">e</span>.from, <span class="cn">e</span>.to <span class="op">+</span> <span class="fu">Day</span>(<span class="fl">1</span>), DayCounts.<span class="fu">Thirty360</span>()), df.policy_year) </span>
+<span id="cb23-23"><a aria-hidden="true" href="#cb23-23" tabindex="-1"></a><span class="co"># + Day(1) above because DayCounts has Date(2020, 1, 1) to Date(2021, 1, 1) as an exposure of 1.0</span></span>
+<span id="cb23-24"><a aria-hidden="true" href="#cb23-24" tabindex="-1"></a><span class="co"># here we end the interval at Date(2020, 12, 31), so we need to add a day to get the correct exposure fraction.</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table class="caption-top table">
+<colgroup>
+<col style="width: 12%"/>
+<col style="width: 12%"/>
+<col style="width: 11%"/>
+<col style="width: 10%"/>
+<col style="width: 36%"/>
+<col style="width: 16%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;"><strong>policy_id</strong><br/><code>Int64</code></th>
+<th style="text-align: right;"><strong>issue_date</strong><br/><code>Date</code></th>
+<th style="text-align: right;"><strong>end_date</strong><br/><code>Date</code></th>
+<th style="text-align: right;"><strong>status</strong><br/><code>String</code></th>
+<th style="text-align: right;"><strong>policy_year</strong><br/><code>@NamedTuple{from::Date, to::Date, policy\_timestep::Int64}</code></th>
+<th style="text-align: right;"><strong>exposure_fraction</strong><br/><code>Float64</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2020-05-10</td>
+<td style="text-align: right;">2022-06-10</td>
+<td style="text-align: right;">claim</td>
+<td style="text-align: right;">(from = Date(“2020-05-10”), to = Date(“2021-05-09”), policy_timestep = 1)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2020-05-10</td>
+<td style="text-align: right;">2022-06-10</td>
+<td style="text-align: right;">claim</td>
+<td style="text-align: right;">(from = Date(“2021-05-10”), to = Date(“2022-05-09”), policy_timestep = 2)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2020-05-10</td>
+<td style="text-align: right;">2022-06-10</td>
+<td style="text-align: right;">claim</td>
+<td style="text-align: right;">(from = Date(“2022-05-10”), to = Date(“2023-05-09”), policy_timestep = 3)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2020-04-05</td>
+<td style="text-align: right;">2022-08-10</td>
+<td style="text-align: right;">lapse</td>
+<td style="text-align: right;">(from = Date(“2020-04-05”), to = Date(“2021-04-04”), policy_timestep = 1)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2020-04-05</td>
+<td style="text-align: right;">2022-08-10</td>
+<td style="text-align: right;">lapse</td>
+<td style="text-align: right;">(from = Date(“2021-04-05”), to = Date(“2022-04-04”), policy_timestep = 2)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2020-04-05</td>
+<td style="text-align: right;">2022-08-10</td>
+<td style="text-align: right;">lapse</td>
+<td style="text-align: right;">(from = Date(“2022-04-05”), to = Date(“2022-08-10”), policy_timestep = 3)</td>
+<td style="text-align: right;">0.35</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2019-03-10</td>
+<td style="text-align: right;">2022-12-31</td>
+<td style="text-align: right;">inforce</td>
+<td style="text-align: right;">(from = Date(“2020-01-01”), to = Date(“2020-03-09”), policy_timestep = 1)</td>
+<td style="text-align: right;">0.191667</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2019-03-10</td>
+<td style="text-align: right;">2022-12-31</td>
+<td style="text-align: right;">inforce</td>
+<td style="text-align: right;">(from = Date(“2020-03-10”), to = Date(“2021-03-09”), policy_timestep = 2)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2019-03-10</td>
+<td style="text-align: right;">2022-12-31</td>
+<td style="text-align: right;">inforce</td>
+<td style="text-align: right;">(from = Date(“2021-03-10”), to = Date(“2022-03-09”), policy_timestep = 3)</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2019-03-10</td>
+<td style="text-align: right;">2022-12-31</td>
+<td style="text-align: right;">inforce</td>
+<td style="text-align: right;">(from = Date(“2022-03-10”), to = Date(“2022-12-31”), policy_timestep = 4)</td>
+<td style="text-align: right;">0.808333</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section class="level3" id="available-exposure-basis">
+<h3 class="anchored" data-anchor-id="available-exposure-basis">Available Exposure Basis</h3>
+<ul>
+<li><code>ExperienceAnalysis.Anniversary(period)</code> will give exposures periods based on the first date</li>
+<li><code>ExperienceAnalysis.Calendar(period)</code> will follow calendar periods (e.g. month or year)</li>
+<li><code>ExperienceAnalysis.AnniversaryCalendar(period,period)</code> will split into the smaller of the calendar or policy period.</li>
+</ul>
+<p>Where <code>period</code> is a <a href="https://docs.julialang.org/en/v1/stdlib/Dates/#Period-Types">Period Type from the Dates standard library</a>.</p>
+<p>Calculate exposures with <code>exposure(basis, from, to, continued_exposure; study_start, study_end)</code>.</p>
+<ul>
+<li><code>continued_exposure</code> indicates whether the exposure should be extended through the full exposure period rather than terminate at the <code>to</code> date.</li>
+</ul>
+<p><a href="https://github.com/JuliaActuary/ExperienceAnalysis.jl">ExperienceAnalysis package on GitHub 🡭</a></p>
+<!-- =============================
+     ExperienceAnalysis
+    ============================== -->
+</section>
+</section>
+<section class="level2" id="economicscenariogenerators.jl">
+<h2 class="anchored" data-anchor-id="economicscenariogenerators.jl">EconomicScenarioGenerators.jl</h2>
+<p>EconomicScenarioGenerators 0.7 provides iterators for Vasicek, Cox–Ingersoll–Ross, Hull–White and equity scenarios. Its registered FinanceModels extension currently supports FinanceModels 6. Version 0.7.1 is planned to add FinanceModels 7 compatibility; see the <a href="https://github.com/JuliaActuary/EconomicScenarioGenerators.jl">repository</a> for its status.</p>
+<p>For interest-rate scenarios in a FinanceModels 7 project, use its built-in models and paths:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb24-1"><a aria-hidden="true" href="#cb24-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">FinanceModels</span>, <span class="bu">Random</span></span>
+<span id="cb24-2"><a aria-hidden="true" href="#cb24-2" tabindex="-1"></a></span>
+<span id="cb24-3"><a aria-hidden="true" href="#cb24-3" tabindex="-1"></a>model <span class="op">=</span> ShortRate.<span class="fu">Vasicek</span>(<span class="fl">0.136</span>, <span class="fl">0.0168</span>, <span class="fl">0.0119</span>, <span class="fu">Continuous</span>(<span class="fl">0.01</span>))</span>
+<span id="cb24-4"><a aria-hidden="true" href="#cb24-4" tabindex="-1"></a>paths <span class="op">=</span> <span class="fu">simulate</span>(model; n_scenarios <span class="op">=</span> <span class="fl">100</span>, timestep <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="fl">12</span>,</span>
+<span id="cb24-5"><a aria-hidden="true" href="#cb24-5" tabindex="-1"></a>    horizon <span class="op">=</span> <span class="fl">30.0</span>, rng <span class="op">=</span> <span class="fu">Xoshiro</span>(<span class="fl">2026</span>))</span>
+<span id="cb24-6"><a aria-hidden="true" href="#cb24-6" tabindex="-1"></a><span class="fu">discount</span>(<span class="fu">first</span>(paths), <span class="fl">10.0</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>A simulated path is defined on its simulated time grid, so choose a horizon covering every payment you value. <code>short_rate(path, t)</code> reads the simulated rate at a grid point; it is different from the forward rate between two times. Use <code>pv_mc</code> to value contracts across paths.</p>
+<p>Existing ESG users can keep <code>ScenarioGenerator</code> and <code>YieldCurve</code> in a compatible FinanceModels 6 environment. Correlated and equity scenarios are planned for FinanceModels 7.1; they are not part of the 7.0 release.</p>
+</section>
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/JuliaActuary\.org");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+</body></html>

@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+
+<html lang="en" xml:lang="en" xmlns="http://www.w3.org/1999/xhtml"><head>
+<meta charset="utf-8"/>
+<meta content="quarto-1.9.16" name="generator"/>
+<meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
+<meta content="Tutorials, articles, and updates from JuliaActuary." name="description"/>
+<title>All Posts – JuliaActuary</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta content="./" name="quarto:offset"/>
+<link href=".//assets/logos/favicon.ico" rel="icon"/>
+<script src="site_libs/quarto-listing/list.min.js"></script>
+<script src="site_libs/quarto-listing/quarto-listing.js"></script>
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet"/>
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-be14ce6d32a635bebd8f9e4e558f9eeb.css" id="quarto-text-highlighting-styles" rel="stylesheet"/>
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet"/>
+<link append-hash="true" data-mode="light" href="site_libs/bootstrap/bootstrap-4a135b976b00f53a3a768ff94eb1df18.min.css" id="quarto-bootstrap" rel="stylesheet"/>
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script>
+
+  window.document.addEventListener("DOMContentLoaded", function (_event) {
+    const listingTargetEl = window.document.querySelector('#listing-listing .list');
+    if (!listingTargetEl) {
+      // No listing discovered, do not attach.
+      return; 
+    }
+
+    const options = {
+      valueNames: ['listing-date','listing-title','listing-author','listing-subtitle','listing-image','listing-description','listing-categories',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
+      page: 25,
+    pagination: { item: "<li class='page-item'><a class='page page-link' href='#'></a></li>" },
+      searchColumns: ["listing-date","listing-title","listing-author","listing-subtitle","listing-image","listing-description","listing-categories"],
+    };
+
+    window['quarto-listings'] = window['quarto-listings'] || {};
+    window['quarto-listings']['listing-listing'] = new List('listing-listing', options);
+
+    if (window['quarto-listing-loaded']) {
+      window['quarto-listing-loaded']();
+    }
+  });
+
+  window.addEventListener('hashchange',() => {
+    if (window['quarto-listing-loaded']) {
+      window['quarto-listing-loaded']();
+    }
+  })
+  </script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/>
+<script async="" data-goatcounter="https://juliaactuary.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+<script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+<link href="styles-c416c153cdf24884.css" rel="stylesheet"/>
+<link data-external="1" href="all-posts.xml" rel="alternate" title="JuliaActuary" type="application/rss+xml"/></head>
+<body class="nav-fixed quarto-light">
+<div id="quarto-search-results"></div>
+<header class="headroom fixed-top quarto-banner" id="quarto-header">
+<nav class="navbar navbar-expand-lg" data-bs-theme="dark">
+<div class="navbar-container container-fluid">
+<div class="navbar-brand-container mx-auto">
+<a class="navbar-brand navbar-brand-logo" href="./index.html">
+<img alt="JuliaActuary Logo" class="navbar-logo light-content" src="./assets/logos/android-chrome-512x512.png"/>
+<img alt="JuliaActuary Logo" class="navbar-logo dark-content" src="./assets/logos/android-chrome-512x512.png"/>
+</a>
+<a class="navbar-brand" href="./index.html">
+<span class="navbar-title">JuliaActuary</span>
+</a>
+</div>
+<div class="" id="quarto-search" title="Search"></div>
+<button aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" class="navbar-toggler" data-bs-target="#navbarCollapse" data-bs-toggle="collapse" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" role="menu" type="button">
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="collapse navbar-collapse" id="navbarCollapse">
+<ul class="navbar-nav navbar-nav-scroll ms-auto">
+<li class="nav-item">
+<a class="nav-link" href="./packages.html">
+<span class="menu-text">Packages</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="https://docs.juliaactuary.org">
+<span class="menu-text">Docs</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./learn.html">
+<span class="menu-text">Learn</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./examples.html">
+<span class="menu-text">Examples</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./community.html">
+<span class="menu-text">Community</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./benchmarks.html">
+<span class="menu-text">Benchmarks</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="./blog.html">
+<span class="menu-text">Blog</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="https://modernfinancialmodeling.com">
+<span class="menu-text">Book</span></a>
+</li>
+<li class="nav-item compact">
+<a class="nav-link" href="https://github.com/JuliaActuary"> <i aria-label="JuliaActuary on GitHub" class="bi bi-github" role="img">
+</i>
+<span class="menu-text"></span></a>
+</li>
+<li class="nav-item compact">
+<a class="nav-link" href="./all-posts.xml"> <i aria-label="RSS feed" class="bi bi-rss" role="img">
+</i>
+<span class="menu-text"></span></a>
+</li>
+</ul>
+</div> <!-- /navcollapse -->
+<div class="quarto-navbar-tools">
+</div>
+</div> <!-- /container-fluid -->
+</nav>
+</header>
+<!-- content -->
+<header class="quarto-title-block default page-columns page-full" id="title-block-header">
+<div class="quarto-title-banner page-columns page-full">
+<div class="quarto-title column-page-left">
+<h1 class="title">All Posts</h1>
+<div>
+<div class="description">
+          Tutorials, articles, and updates from JuliaActuary.
+        </div>
+</div>
+</div>
+</div>
+<div class="quarto-title-meta column-page-left">
+</div>
+</header><div class="quarto-container page-columns page-rows-contents page-layout-full page-navbar" id="quarto-content">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+<div class="sidebar margin-sidebar" id="quarto-margin-sidebar">
+<h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><button class="category" data-category="" type="button">All <span class="quarto-category-count">(31)</span></button><button class="category" data-category="YWN0dWFyeXV0aWxpdGllcw==" type="button">actuaryutilities <span class="quarto-category-count">(6)</span></button><button class="category" data-category="YWxt" type="button">alm <span class="quarto-category-count">(1)</span></button><button class="category" data-category="YXNzZXRz" type="button">assets <span class="quarto-category-count">(1)</span></button><button class="category" data-category="YXV0b2RpZmY=" type="button">autodiff <span class="quarto-category-count">(3)</span></button><button class="category" data-category="YmF5ZXNpYW4=" type="button">bayesian <span class="quarto-category-count">(4)</span></button><button class="category" data-category="YmVuY2htYXJr" type="button">benchmark <span class="quarto-category-count">(3)</span></button><button class="category" data-category="YmxvZw==" type="button">blog <span class="quarto-category-count">(10)</span></button><button class="category" data-category="Y29kZQ==" type="button">code <span class="quarto-category-count">(10)</span></button><button class="category" data-category="Y29udHJpYnV0aW5n" type="button">contributing <span class="quarto-category-count">(1)</span></button><button class="category" data-category="Y3JlZGliaWxpdHk=" type="button">credibility <span class="quarto-category-count">(2)</span></button><button class="category" data-category="ZGF0YWZyYW1lcw==" type="button">dataframes <span class="quarto-category-count">(3)</span></button><button class="category" data-category="ZGVzaWdu" type="button">design <span class="quarto-category-count">(1)</span></button><button class="category" data-category="ZGlmZmVx" type="button">diffeq <span class="quarto-category-count">(1)</span></button><button class="category" data-category="ZXhwZXJpZW5jZS1hbmFseXNpcw==" type="button">experience-analysis <span class="quarto-category-count">(6)</span></button><button class="category" data-category="ZXhwb3N1cmVz" type="button">exposures <span class="quarto-category-count">(2)</span></button><button class="category" data-category="ZmluYW5jZQ==" type="button">finance <span class="quarto-category-count">(1)</span></button><button class="category" data-category="ZmluYW5jZW1vZGVscw==" type="button">financemodels <span class="quarto-category-count">(3)</span></button><button class="category" data-category="aW5kdXN0cnk=" type="button">industry <span class="quarto-category-count">(3)</span></button><button class="category" data-category="bWFya2V0" type="button">market <span class="quarto-category-count">(1)</span></button><button class="category" data-category="bW9kZWxpbmc=" type="button">modeling <span class="quarto-category-count">(14)</span></button><button class="category" data-category="bW9ydGFsaXR5dGFibGVz" type="button">mortalitytables <span class="quarto-category-count">(5)</span></button><button class="category" data-category="cHl0aG9u" type="button">python <span class="quarto-category-count">(1)</span></button><button class="category" data-category="cg==" type="button">r <span class="quarto-category-count">(1)</span></button><button class="category" data-category="cmlzaw==" type="button">risk <span class="quarto-category-count">(1)</span></button><button class="category" data-category="c2NlbmFyaW8tZ2VuZXJhdG9y" type="button">scenario-generator <span class="quarto-category-count">(2)</span></button><button class="category" data-category="c3RhdGlzdGljcw==" type="button">statistics <span class="quarto-category-count">(8)</span></button><button class="category" data-category="c3Vydml2YWw=" type="button">survival <span class="quarto-category-count">(1)</span></button><button class="category" data-category="dHV0b3JpYWw=" type="button">tutorial <span class="quarto-category-count">(11)</span></button><button class="category" data-category="d2FzbQ==" type="button">wasm <span class="quarto-category-count">(5)</span></button><button class="category" data-category="eWllbGRjdXJ2ZXM=" type="button">yieldcurves <span class="quarto-category-count">(1)</span></button></div></div>
+<!-- main -->
+<main class="content quarto-banner-title-block column-page-left" id="quarto-document-content">
+<div class="quarto-listing quarto-listing-container-default" id="listing-listing">
+<div class="list quarto-listing-default">
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNzY2VuYXJpby1nZW5lcmF0b3IlMkN3YXNt" data-index="0" data-listing-file-modified-sort="1797569639736" data-listing-reading-time-sort="4" data-listing-word-count-sort="761">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/academy-generator-rates/index.html" tabindex="-1">
+<img alt="" class="thumbnail-image" data-thumbnail-source="posts/academy-generator-rates/preview.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/7547cf6c8636bcb03310-320.webp" srcset="assets/thumbnails/7547cf6c8636bcb03310-320.webp 320w, assets/thumbnails/7547cf6c8636bcb03310-640.webp 640w" width="640"/>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/academy-generator-rates/index.html">Interactive AAA Economic Scenario Generator</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c2NlbmFyaW8tZ2VuZXJhdG9y'); return false;" type="button">scenario-generator</button>
+<button class="listing-category" onclick="window.quartoListingCategory('d2FzbQ=='); return false;" type="button">wasm</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/academy-generator-rates/index.html">
+<p>Move two parameters of the Academy’s interest rate generator and watch its scenarios of the 20-year rate change, in your browser.</p>
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNzY2VuYXJpby1nZW5lcmF0b3I=" data-index="1" data-listing-file-modified-sort="1797569639738" data-listing-reading-time-sort="3" data-listing-word-count-sort="562">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/academy-generator/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/academy-generator/index_files/figure-html/cell-9-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/2feb01785fc83aa2d923-320.webp" srcset="assets/thumbnails/2feb01785fc83aa2d923-320.webp 320w, assets/thumbnails/2feb01785fc83aa2d923-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/academy-generator/index.html">Replicating the AAA equtity generator</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c2NlbmFyaW8tZ2VuZXJhdG9y'); return false;" type="button">scenario-generator</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/academy-generator/index.html">
+This notebook replicates the model and parameters for the real world equity generator described in this AAA 2005 reference paper.
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNhdXRvZGlmZiUyQ2FsbQ==" data-index="2" data-listing-file-modified-sort="1797569639739" data-listing-reading-time-sort="21" data-listing-word-count-sort="4182">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/autodiff_ALM/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/autodiff_ALM/index_files/figure-html/cell-10-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/48da55041b8c1dfb1acc-320.webp" srcset="assets/thumbnails/48da55041b8c1dfb1acc-320.webp 320w, assets/thumbnails/48da55041b8c1dfb1acc-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/autodiff_ALM/index.html">Autodifferentiation and Asset Liability Management (AAD &amp; ALM)</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YXV0b2RpZmY='); return false;" type="button">autodiff</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YWxt'); return false;" type="button">alm</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/autodiff_ALM/index.html">
+Asset liability modeling requires computing derivatives of portfolio values with respect to yield curve changes. Traditional approaches use finite difference methods or…
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNzdGF0aXN0aWNzJTJDZXhwZXJpZW5jZS1hbmFseXNpcyUyQ2JheWVzaWFuJTJDY3JlZGliaWxpdHk=" data-index="3" data-listing-file-modified-sort="1797569639785" data-listing-reading-time-sort="21" data-listing-word-count-sort="4057">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/bayes-vs-limited-fluctuation/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/bayes-vs-limited-fluctuation/index_files/figure-html/cell-13-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/c7409eefaf768766913c-320.webp" srcset="assets/thumbnails/c7409eefaf768766913c-320.webp 320w, assets/thumbnails/c7409eefaf768766913c-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/bayes-vs-limited-fluctuation/index.html">Bayesian vs Limited Fluctuation Experience Analysis</a>
+</h3>
+<div class="listing-subtitle">
+<a class="no-external" href="./posts/bayes-vs-limited-fluctuation/index.html">Why actuaries should cease to care about the number 1082</a>
+</div>
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwZXJpZW5jZS1hbmFseXNpcw=='); return false;" type="button">experience-analysis</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmF5ZXNpYW4='); return false;" type="button">bayesian</button>
+<button class="listing-category" onclick="window.quartoListingCategory('Y3JlZGliaWxpdHk='); return false;" type="button">credibility</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/bayes-vs-limited-fluctuation/index.html">
+This post briefly discusses two approaches to experience analysis (rate setting). One traditional method, Limited Fluctuation Credibility (LFC), has been around for a very…
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9ydGFsaXR5dGFibGVzJTJDZXhwb3N1cmVzJTJDZXhwZXJpZW5jZS1hbmFseXNpcyUyQ2RhdGFmcmFtZXMlMkN0dXRvcmlhbCUyQ3N0YXRpc3RpY3MlMkNiYXllc2lhbg==" data-index="4" data-listing-file-modified-sort="1797569639740" data-listing-reading-time-sort="13" data-listing-word-count-sort="2430">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/bayesian-claims-demo/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/bayesian-claims-demo/index_files/figure-html/cell-9-output-2.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/2589413e7742da0a1adf-320.webp" srcset="assets/thumbnails/2589413e7742da0a1adf-320.webp 320w, assets/thumbnails/2589413e7742da0a1adf-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/bayesian-claims-demo/index.html">Bayesian Markov-Chain-Monte-Carlo and Claims Data</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9ydGFsaXR5dGFibGVz'); return false;" type="button">mortalitytables</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwb3N1cmVz'); return false;" type="button">exposures</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwZXJpZW5jZS1hbmFseXNpcw=='); return false;" type="button">experience-analysis</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZGF0YWZyYW1lcw=='); return false;" type="button">dataframes</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmF5ZXNpYW4='); return false;" type="button">bayesian</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/bayesian-claims-demo/index.html">
+The problem of interest is to look at mortality rates, which are given in terms of exposures (whether or not a life experienced a death in a given year).
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="YWN0dWFyeXV0aWxpdGllcyUyQ2ZpbmFuY2Vtb2RlbHMlMkNhc3NldHMlMkN3YXNt" data-index="5" data-listing-file-modified-sort="1797569639741" data-listing-reading-time-sort="5" data-listing-word-count-sort="847">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/cashflow-interactive/index.html" tabindex="-1">
+<img alt="" class="thumbnail-image" data-thumbnail-source="posts/cashflow-interactive/preview.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/be5f5e389f855c3b368f-320.webp" srcset="assets/thumbnails/be5f5e389f855c3b368f-320.webp 320w, assets/thumbnails/be5f5e389f855c3b368f-640.webp 640w" width="640"/>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/cashflow-interactive/index.html">Interactive Cashflow Analysis with ActuaryUtilities.jl</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('YWN0dWFyeXV0aWxpdGllcw=='); return false;" type="button">actuaryutilities</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZmluYW5jZW1vZGVscw=='); return false;" type="button">financemodels</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YXNzZXRz'); return false;" type="button">assets</button>
+<button class="listing-category" onclick="window.quartoListingCategory('d2FzbQ=='); return false;" type="button">wasm</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/cashflow-interactive/index.html">
+<p>A bond’s price, durations and convexity, and two projects’ rates of return and breakeven times, in your browser.</p>
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="c3RhdGlzdGljcyUyQ2V4cGVyaWVuY2UtYW5hbHlzaXMlMkNiYXllc2lhbiUyQ2NyZWRpYmlsaXR5JTJDbW9kZWxpbmc=" data-index="6" data-listing-file-modified-sort="1797569639743" data-listing-reading-time-sort="54" data-listing-word-count-sort="10657">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/credibility-sparse-data/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/credibility-sparse-data/index_files/figure-html/cell-5-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/c88a6acb7b8e741147cd-320.webp" srcset="assets/thumbnails/c88a6acb7b8e741147cd-320.webp 320w, assets/thumbnails/c88a6acb7b8e741147cd-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/credibility-sparse-data/index.html">Credibility When Claims Are Scarce</a>
+</h3>
+<div class="listing-subtitle">
+<a class="no-external" href="./posts/credibility-sparse-data/index.html">Comparing limited fluctuation, Bühlmann–Straub, and hierarchical Bayes on sparse mortality data</a>
+</div>
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwZXJpZW5jZS1hbmFseXNpcw=='); return false;" type="button">experience-analysis</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmF5ZXNpYW4='); return false;" type="button">bayesian</button>
+<button class="listing-category" onclick="window.quartoListingCategory('Y3JlZGliaWxpdHk='); return false;" type="button">credibility</button>
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/credibility-sparse-data/index.html">
+<em>Your best customers are the ones you know least about.</em>
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9ydGFsaXR5dGFibGVzJTJDZXhwb3N1cmVzJTJDZXhwZXJpZW5jZS1hbmFseXNpcyUyQ2RhdGFmcmFtZXMlMkN0dXRvcmlhbA==" data-index="7" data-listing-file-modified-sort="1797569639743" data-listing-reading-time-sort="3" data-listing-word-count-sort="492">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/exposures-example/index.html">Exposure Calculation with ExperienceAnalysis.jl</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9ydGFsaXR5dGFibGVz'); return false;" type="button">mortalitytables</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwb3N1cmVz'); return false;" type="button">exposures</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwZXJpZW5jZS1hbmFseXNpcw=='); return false;" type="button">experience-analysis</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZGF0YWZyYW1lcw=='); return false;" type="button">dataframes</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/exposures-example/index.html">
+In this tutorial, we will walk through how to calculate exposures using the ExperienceAnalysis.jl package.
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="c3Vydml2YWwlMkN0dXRvcmlhbA==" data-index="8" data-listing-file-modified-sort="1797569639744" data-listing-reading-time-sort="3" data-listing-word-count-sort="518">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/fitting-survival-data/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/fitting-survival-data/index_files/figure-html/cell-5-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/22e24a4f5593aa17e36a-320.webp" srcset="assets/thumbnails/22e24a4f5593aa17e36a-320.webp 320w, assets/thumbnails/22e24a4f5593aa17e36a-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/fitting-survival-data/index.html">Fitting survival data with MortalityTables.jl</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('c3Vydml2YWw='); return false;" type="button">survival</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/fitting-survival-data/index.html">
+<em>This tutorial is via PharmCat on Github (this link has similar code with comments in Russian and English).</em>
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bWFya2V0JTJDeWllbGRjdXJ2ZXMlMkNmaW5hbmNlbW9kZWxzJTJDdHV0b3JpYWw=" data-index="9" data-listing-file-modified-sort="1797569639744" data-listing-reading-time-sort="3" data-listing-word-count-sort="491">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/fitting-yield-curves/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/fitting-yield-curves/index_files/figure-html/cell-7-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/d7dea44d7fe5da2cb479-320.webp" srcset="assets/thumbnails/d7dea44d7fe5da2cb479-320.webp 320w, assets/thumbnails/d7dea44d7fe5da2cb479-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/fitting-yield-curves/index.html">Fitting Rate Data to Yield Curves</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bWFya2V0'); return false;" type="button">market</button>
+<button class="listing-category" onclick="window.quartoListingCategory('eWllbGRjdXJ2ZXM='); return false;" type="button">yieldcurves</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZmluYW5jZW1vZGVscw=='); return false;" type="button">financemodels</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/fitting-yield-curves/index.html">
+Given rates and maturities, we can fit the yield curves with different techniques.
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="ZXhwZXJpZW5jZS1hbmFseXNpcyUyQ21vcnRhbGl0eXRhYmxlcyUyQ3dhc20=" data-index="10" data-listing-file-modified-sort="1797569639747" data-listing-reading-time-sort="3" data-listing-word-count-sort="486">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/mortality-comparison/index.html" tabindex="-1">
+<img alt="" class="thumbnail-image" data-thumbnail-source="posts/mortality-comparison/preview.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/c14e203485e144466385-320.webp" srcset="assets/thumbnails/c14e203485e144466385-320.webp 320w, assets/thumbnails/c14e203485e144466385-640.webp 640w" width="640"/>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/mortality-comparison/index.html">Interactive Mortality Comparison Tool</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwZXJpZW5jZS1hbmFseXNpcw=='); return false;" type="button">experience-analysis</button>
+<button class="listing-category" onclick="window.quartoListingCategory('bW9ydGFsaXR5dGFibGVz'); return false;" type="button">mortalitytables</button>
+<button class="listing-category" onclick="window.quartoListingCategory('d2FzbQ=='); return false;" type="button">wasm</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/mortality-comparison/index.html">
+<p>Compare the rates, the life expectancy and the rate ratios of any two mortality tables, in your browser.</p>
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9ydGFsaXR5dGFibGVzJTJDZGF0YWZyYW1lcyUyQ3R1dG9yaWFs" data-index="11" data-listing-file-modified-sort="1797569639754" data-listing-reading-time-sort="2" data-listing-word-count-sort="367">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/mortalitytables-and-dataframes/index.html">Using MortaltiyTables.jl with DataFrames</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9ydGFsaXR5dGFibGVz'); return false;" type="button">mortalitytables</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZGF0YWZyYW1lcw=='); return false;" type="button">dataframes</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/mortalitytables-and-dataframes/index.html">
+MortalityTables.jl stores the rates in a very efficient manner as a collection of vectors indexed by attained age.
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNiZW5jaG1hcmslMkNhY3R1YXJ5dXRpbGl0aWVzJTJDdHV0b3JpYWw=" data-index="12" data-listing-file-modified-sort="1797569639757" data-listing-reading-time-sort="7" data-listing-word-count-sort="1397">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/nested-policy-projections/index.html">Nested Projection Mechanics</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmVuY2htYXJr'); return false;" type="button">benchmark</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YWN0dWFyeXV0aWxpdGllcw=='); return false;" type="button">actuaryutilities</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/nested-policy-projections/index.html">
+A simple example of how one could define a nested projection system. Includes the following examples: - Outer loop policy projections only - Outer + Inner loop policy…
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="YWN0dWFyeXV0aWxpdGllcyUyQ3N0YXRpc3RpY3MlMkNtb2RlbGluZyUyQ3R1dG9yaWFs" data-index="13" data-listing-file-modified-sort="1797569639767" data-listing-reading-time-sort="22" data-listing-word-count-sort="4227">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/optimal-transport-capital/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/optimal-transport-capital/index_files/figure-html/cell-6-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/8d3b16cba2ca0cf016df-320.webp" srcset="assets/thumbnails/8d3b16cba2ca0cf016df-320.webp 320w, assets/thumbnails/8d3b16cba2ca0cf016df-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/optimal-transport-capital/index.html">How Much Capital Does Model Error Cost?</a>
+</h3>
+<div class="listing-subtitle">
+<a class="no-external" href="./posts/optimal-transport-capital/index.html">Optimal transport for actuaries, continued: put a dollar budget on how wrong the loss model could be, and price the exact worst case that budget allows</a>
+</div>
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('YWN0dWFyeXV0aWxpdGllcw=='); return false;" type="button">actuaryutilities</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/optimal-transport-capital/index.html">
+Every capital number comes out of a model. Not out of the book of business — out of a model of the book. Everyone in the room knows the model is wrong; the argument is only…
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="YWN0dWFyeXV0aWxpdGllcyUyQ3N0YXRpc3RpY3MlMkNtb2RlbGluZyUyQ3R1dG9yaWFs" data-index="14" data-listing-file-modified-sort="1797569639768" data-listing-reading-time-sort="39" data-listing-word-count-sort="7771">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/optimal-transport/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/optimal-transport/index_files/figure-html/cell-6-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/a6a737def3c1e574fb17-320.webp" srcset="assets/thumbnails/a6a737def3c1e574fb17-320.webp 320w, assets/thumbnails/a6a737def3c1e574fb17-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/optimal-transport/index.html">How Far Did the Book Move?</a>
+</h3>
+<div class="listing-subtitle">
+<a class="no-external" href="./posts/optimal-transport/index.html">Optimal transport for actuaries: sort the claims, measure the drift in dollars, and be honest about how wrong the model is</a>
+</div>
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('YWN0dWFyeXV0aWxpdGllcw=='); return false;" type="button">actuaryutilities</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/optimal-transport/index.html">
+Somewhere right now, an actuary is in a meeting about whether the book of business has changed. There is a slide with two means on it. Someone remembers a bad claim from…
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNzdGF0aXN0aWNzJTJDZXhwZXJpZW5jZS1hbmFseXNpcw==" data-index="15" data-listing-file-modified-sort="1797569639769" data-listing-reading-time-sort="7" data-listing-word-count-sort="1225">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/poisson-approximation/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/poisson-approximation/index_files/figure-html/cell-7-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/f97267804eb7c85e59d6-320.webp" srcset="assets/thumbnails/f97267804eb7c85e59d6-320.webp 320w, assets/thumbnails/f97267804eb7c85e59d6-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/poisson-approximation/index.html">Poisson approximation to Binomial</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZXhwZXJpZW5jZS1hbmFseXNpcw=='); return false;" type="button">experience-analysis</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/poisson-approximation/index.html">
+This notebook explores using the Poissson approximation to the Binomial. This can be useful for a number of reasons:
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNkaWZmZXElMkNtb3J0YWxpdHl0YWJsZXMlMkNhY3R1YXJ5dXRpbGl0aWVzJTJDdHV0b3JpYWwlMkN3YXNt" data-index="16" data-listing-file-modified-sort="1797569639770" data-listing-reading-time-sort="9" data-listing-word-count-sort="1677">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/policy-diffeq/index.html" tabindex="-1">
+<img alt="" class="thumbnail-image" data-thumbnail-source="posts/policy-diffeq/preview.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/a179515291b3e96af3e0-320.webp" srcset="assets/thumbnails/a179515291b3e96af3e0-320.webp 320w, assets/thumbnails/a179515291b3e96af3e0-640.webp 640w" width="640"/>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/policy-diffeq/index.html">Universal Life Policy Account Mechanics as a Differential Equation</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZGlmZmVx'); return false;" type="button">diffeq</button>
+<button class="listing-category" onclick="window.quartoListingCategory('bW9ydGFsaXR5dGFibGVz'); return false;" type="button">mortalitytables</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YWN0dWFyeXV0aWxpdGllcw=='); return false;" type="button">actuaryutilities</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+<button class="listing-category" onclick="window.quartoListingCategory('d2FzbQ=='); return false;" type="button">wasm</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/policy-diffeq/index.html">
+<p>A universal life policy’s account value as a discrete dynamic system, with a projection that runs in your browser for any premium and credit rate.</p>
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNiZW5jaG1hcmslMkN0dXRvcmlhbA==" data-index="17" data-listing-file-modified-sort="1797569639774" data-listing-reading-time-sort="6" data-listing-word-count-sort="1199">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/stochastic-mortality/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/stochastic-mortality/index_files/figure-html/cell-14-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/2ac55d343e9e765e3612-320.webp" srcset="assets/thumbnails/2ac55d343e9e765e3612-320.webp 320w, assets/thumbnails/2ac55d343e9e765e3612-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/stochastic-mortality/index.html">Stochastic claims projections demo</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmVuY2htYXJr'); return false;" type="button">benchmark</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/stochastic-mortality/index.html">
+Define a datatype. Not strictly necessary, but will make extending the program with more functions easier.
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNmaW5hbmNlbW9kZWxzJTJDdHV0b3JpYWw=" data-index="18" data-listing-file-modified-sort="1797569639775" data-listing-reading-time-sort="1" data-listing-word-count-sort="134">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/treasury-interactive/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/treasury-interactive/PlutoScreenshot.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/c19aa261775bb81d0716-320.webp" srcset="assets/thumbnails/c19aa261775bb81d0716-320.webp 320w, assets/thumbnails/c19aa261775bb81d0716-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/treasury-interactive/index.html">US Treasury Comparison Tool</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZmluYW5jZW1vZGVscw=='); return false;" type="button">financemodels</button>
+<button class="listing-category" onclick="window.quartoListingCategory('dHV0b3JpYWw='); return false;" type="button">tutorial</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/treasury-interactive/index.html">
+The screenshot above shows a Pluto.jl notebook where you can select a pair of dates and find the change in the treasury curve’s zero rates.
+</a></div>
+</div>
+
+</div>
+<div class="quarto-post image-right" data-categories="YWN0dWFyeXV0aWxpdGllcyUyQ3Jpc2slMkNtb2RlbGluZyUyQ3dhc20=" data-index="19" data-listing-date-modified-sort="NaN" data-listing-date-sort="1796540400000" data-listing-file-modified-sort="1797569639772" data-listing-reading-time-sort="7" data-listing-word-count-sort="1265">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/risk-measures/index.html" tabindex="-1">
+<img alt="" class="thumbnail-image" data-thumbnail-source="posts/risk-measures/preview.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/83b34cf7f745fa94be46-320.webp" srcset="assets/thumbnails/83b34cf7f745fa94be46-320.webp 320w, assets/thumbnails/83b34cf7f745fa94be46-640.webp 640w" width="640"/>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/risk-measures/index.html">Interactive Risk Measures Demonstration</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('YWN0dWFyeXV0aWxpdGllcw=='); return false;" type="button">actuaryutilities</button>
+<button class="listing-category" onclick="window.quartoListingCategory('cmlzaw=='); return false;" type="button">risk</button>
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('d2FzbQ=='); return false;" type="button">wasm</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/risk-measures/index.html">
+<p>See how VaR, CTE and distortion risk measures respond to the assumptions of a small liability model, in your browser.</p>
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/risk-measures/index.html">
+<div class="listing-date">
+Dec 6, 2026
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ2Jsb2c=" data-index="20" data-listing-date-modified-sort="NaN" data-listing-date-sort="1791698400000" data-listing-file-modified-sort="1797569639735" data-listing-reading-time-sort="48" data-listing-word-count-sort="9505">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/2026-fall-releases/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/2026-fall-releases/index_files/figure-html/cell-8-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/e6aceea43183fd1eb02a-320.webp" srcset="assets/thumbnails/e6aceea43183fd1eb02a-320.webp 320w, assets/thumbnails/e6aceea43183fd1eb02a-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/2026-fall-releases/index.html">FinanceModels 7, ActuaryUtilities 6, MortalityTables 3, FinanceCore 3 and LifeContingencies 3</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/2026-fall-releases/index.html">
+Five major JuliaActuary releases improve curve calibration, interest-rate risk, life-contingent valuation and mortality calculations. They add sensitivities through…
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/2026-fall-releases/index.html">
+<div class="listing-date">
+Oct 11, 2026
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="bW9kZWxpbmclMkNiZW5jaG1hcmslMkNjb2RlJTJDYXV0b2RpZmYlMkNibG9n" data-index="21" data-listing-date-modified-sort="NaN" data-listing-date-sort="1785477600000" data-listing-file-modified-sort="1797569639763" data-listing-reading-time-sort="65" data-listing-word-count-sort="12967">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/nested-stochastic-va/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/nested-stochastic-va/index_files/figure-html/fig-headline-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/f73d192dc7511b50ae2a-320.webp" srcset="assets/thumbnails/f73d192dc7511b50ae2a-320.webp 320w, assets/thumbnails/f73d192dc7511b50ae2a-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/nested-stochastic-va/index.html">Nested Stochastic Projections: Python vs. Julia</a>
+</h3>
+<div class="listing-subtitle">
+<a class="no-external" href="./posts/nested-stochastic-va/index.html">Reworking the SOA’s open-source VA valuation, where the fastest implementation turns out to be the one that looks like the specification</a>
+</div>
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('bW9kZWxpbmc='); return false;" type="button">modeling</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmVuY2htYXJr'); return false;" type="button">benchmark</button>
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YXV0b2RpZmY='); return false;" type="button">autodiff</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/nested-stochastic-va/index.html">
+<em>“The computational structure of a NSM has been the elephant in the room over the past few years. While we were all busy talking about the different approximation methods to…</em>
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/nested-stochastic-va/index.html">
+<div class="listing-date">
+Jul 31, 2026
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="ZGVzaWduJTJDY29kZQ==" data-index="22" data-listing-date-modified-sort="NaN" data-listing-date-sort="1779602400000" data-listing-file-modified-sort="1797569639742" data-listing-reading-time-sort="7" data-listing-word-count-sort="1240">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/cassette-futurism-theme/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/cassette-futurism-theme/index_files/figure-html/cell-4-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/e9091216a091fedd67ad-320.webp" srcset="assets/thumbnails/e9091216a091fedd67ad-320.webp 320w, assets/thumbnails/e9091216a091fedd67ad-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/cassette-futurism-theme/index.html">Cassette Futurism: a Makie theme preview</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('ZGVzaWdu'); return false;" type="button">design</button>
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/cassette-futurism-theme/index.html">
+A draft Makie theme exploring a <em>cassette futurism</em> / <em>NASA-punk</em> look for JuliaActuary plots: Apollo-era flight-plan manila, navy plotter-pen ink, instrument-panel accent…
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/cassette-futurism-theme/index.html">
+<div class="listing-date">
+May 24, 2026
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="YmxvZyUyQ2NvZGUlMkNhdXRvZGlmZiUyQ2ZpbmFuY2U=" data-index="23" data-listing-date-modified-sort="1791525600000" data-listing-date-sort="1779343200000" data-listing-file-modified-sort="1797569639771" data-listing-reading-time-sort="27" data-listing-word-count-sort="5380">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/quantlib-comparison/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/quantlib-comparison/venn-capability-overlap.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/25d6d4a4c27e68df7501-320.webp" srcset="assets/thumbnails/25d6d4a4c27e68df7501-320.webp 320w, assets/thumbnails/25d6d4a4c27e68df7501-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/quantlib-comparison/index.html">JuliaActuary and QuantLib: cashflows, curves and sensitivities</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YXV0b2RpZmY='); return false;" type="button">autodiff</button>
+<button class="listing-category" onclick="window.quartoListingCategory('ZmluYW5jZQ=='); return false;" type="button">finance</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/quantlib-comparison/index.html">
+Actuarial projections and trading models share cashflows, curves and risk measures, but put different demands on them. A multi-basis forecast of 100,000 annuity contracts…
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/quantlib-comparison/index.html">
+<div class="listing-date">
+May 21, 2026
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ2Jsb2c=" data-index="24" data-listing-date-modified-sort="NaN" data-listing-date-sort="1692424800000" data-listing-file-modified-sort="1797569639743" data-listing-reading-time-sort="15" data-listing-word-count-sort="2947">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/finance-models-announcement/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="assets/relations.png" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/ea1f85de749f5cb83171-320.webp" srcset="assets/thumbnails/ea1f85de749f5cb83171-320.webp 320w, assets/thumbnails/ea1f85de749f5cb83171-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/finance-models-announcement/index.html">FinanceModels.jl - Evolving the JuliaActuary Ecosystem</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/finance-models-announcement/index.html">
+This August 2023 article describes the original FinanceModels 4 interface. Its extension hooks, projection examples and non-linear bootstrap calls are historical. For…<code></code><code></code><code></code>
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/finance-models-announcement/index.html">
+<div class="listing-date">
+Aug 19, 2023
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ3N0YXRpc3RpY3MlMkNibG9n" data-index="25" data-listing-date-modified-sort="NaN" data-listing-date-sort="1689228000000" data-listing-file-modified-sort="1797569639740" data-listing-reading-time-sort="9" data-listing-word-count-sort="1765">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/bayesian-intro/index.html">Modern Bayesian Statistics for Actuaries</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/bayesian-intro/index.html">
+One of the first probabilistic theorems everyone learns is Bayes’ Theorem, but that theorem is conspicuously absent from most applications and practice. The reason for this…
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/bayesian-intro/index.html">
+<div class="listing-date">
+Jul 13, 2023
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ2NvbnRyaWJ1dGluZyUyQ2Jsb2c=" data-index="26" data-listing-date-modified-sort="NaN" data-listing-date-sort="1663999200000" data-listing-file-modified-sort="1797569639745" data-listing-reading-time-sort="1" data-listing-word-count-sort="159">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/hacktoberfest/index.html" tabindex="-1">
+<img alt="" class="thumbnail-image" data-thumbnail-source="posts/hacktoberfest/hacktoberfest2022.webp" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/dc504fc35867a29981dc-320.webp" srcset="assets/thumbnails/dc504fc35867a29981dc-320.webp 320w, assets/thumbnails/dc504fc35867a29981dc-640.webp 640w" width="640"/>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/hacktoberfest/index.html">JuliaActuary and Hacktoberfest 2022</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('Y29udHJpYnV0aW5n'); return false;" type="button">contributing</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/hacktoberfest/index.html">
+Hacktoberfest is DigitalOcean’s annual event that encourages people to contribute to open source throughout October.
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/hacktoberfest/index.html">
+<div class="listing-date">
+Sep 24, 2022
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="aW5kdXN0cnklMkNibG9nJTJDc3RhdGlzdGljcyUyQ2JheWVzaWFu" data-index="27" data-listing-date-modified-sort="NaN" data-listing-date-sort="1635055200000" data-listing-file-modified-sort="1797569639745" data-listing-reading-time-sort="14" data-listing-word-count-sort="2776">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/getting-started-for-actuaries/index.html">Getting Started with Julia for Actuaries</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('aW5kdXN0cnk='); return false;" type="button">industry</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+<button class="listing-category" onclick="window.quartoListingCategory('c3RhdGlzdGljcw=='); return false;" type="button">statistics</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmF5ZXNpYW4='); return false;" type="button">bayesian</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/getting-started-for-actuaries/index.html">
+The previously published article titled Julia for Actuaries gave a longer introduction to why Julia works so well in actuarial workflows. In summary: Julia’s attributes are…
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/getting-started-for-actuaries/index.html">
+<div class="listing-date">
+Oct 24, 2021
+</div>
+<div class="listing-author">
+Alec Loudenback and Dimitar Vanguelov
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ2Jsb2c=" data-index="28" data-listing-date-modified-sort="NaN" data-listing-date-sort="1621144800000" data-listing-file-modified-sort="1797569639746" data-listing-reading-time-sort="20" data-listing-word-count-sort="3810">
+<div class="thumbnail"><a aria-hidden="true" class="no-external" href="./posts/life-modeling-problem/index.html" tabindex="-1">
+<p class="card-img-top"><img alt="" class="thumbnail-image card-img" data-thumbnail-source="posts/life-modeling-problem/index_files/figure-html/fig-life-modeling-benchmark-blog-output-1.svg" decoding="async" height="384" loading="lazy" sizes="176px" src="assets/thumbnails/80380ec820c230f4e51d-320.webp" srcset="assets/thumbnails/80380ec820c230f4e51d-320.webp 320w, assets/thumbnails/80380ec820c230f4e51d-640.webp 640w" width="640"/></p>
+</a></div>
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/life-modeling-problem/index.html">The Life Modeling Problem: A Comparison of Julia, Rust, Python, and R</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/life-modeling-problem/index.html">
+<strong>!! Note that this article is a draft</strong>
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/life-modeling-problem/index.html">
+<div class="listing-date">
+May 16, 2021
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ2luZHVzdHJ5JTJDYmxvZw==" data-index="29" data-listing-date-modified-sort="NaN" data-listing-date-sort="1594274400000" data-listing-file-modified-sort="1797569639742" data-listing-reading-time-sort="8" data-listing-word-count-sort="1571">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/coding-the-future/index.html">Coding the Future</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('aW5kdXN0cnk='); return false;" type="button">industry</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/coding-the-future/index.html">
+“…the insurance business is perhaps the purest example of an ‘information-based’ industry - that is, an industry whose sole activity consists of gathering, processing, and…<sup></sup>
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/coding-the-future/index.html">
+<div class="listing-date">
+Jul 9, 2020
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-categories="Y29kZSUyQ2luZHVzdHJ5JTJDciUyQ3B5dGhvbiUyQ2Jsb2c=" data-index="30" data-listing-date-modified-sort="NaN" data-listing-date-sort="1594274400000" data-listing-file-modified-sort="1797569639746" data-listing-reading-time-sort="19" data-listing-word-count-sort="3749">
+
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a class="no-external" href="./posts/julia-for-actuaries/index.html">Julia for Actuaries</a>
+</h3>
+
+<div class="listing-categories">
+<button class="listing-category" onclick="window.quartoListingCategory('Y29kZQ=='); return false;" type="button">code</button>
+<button class="listing-category" onclick="window.quartoListingCategory('aW5kdXN0cnk='); return false;" type="button">industry</button>
+<button class="listing-category" onclick="window.quartoListingCategory('cg=='); return false;" type="button">r</button>
+<button class="listing-category" onclick="window.quartoListingCategory('cHl0aG9u'); return false;" type="button">python</button>
+<button class="listing-category" onclick="window.quartoListingCategory('YmxvZw=='); return false;" type="button">blog</button>
+</div>
+<div class="delink listing-description"><a class="no-external" href="./posts/julia-for-actuaries/index.html">
+I have suggested that actuaries who are competent coders will differentiate both themselves and the companies they work for. Coding ability will be useful no matter what…
+</a></div>
+</div>
+<div class="metadata">
+<a class="no-external" href="./posts/julia-for-actuaries/index.html">
+<div class="listing-date">
+Jul 9, 2020
+</div>
+<div class="listing-author">
+Alec Loudenback
+</div>
+</a>
+</div>
+</div>
+</div>
+<div class="listing-no-matching d-none">No matching items</div>
+<nav aria-label="Page Navigation" class="listing-pagination" id="listing-pagination">
+<ul class="pagination"></ul>
+</nav>
+</div></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/JuliaActuary\.org");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+</body></html>

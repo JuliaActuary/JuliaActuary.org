@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+
+<html lang="en" xml:lang="en" xmlns="http://www.w3.org/1999/xhtml"><head>
+<meta charset="utf-8"/>
+<meta content="quarto-1.9.16" name="generator"/>
+<meta content="width=device-width, initial-scale=1.0, user-scalable=yes" name="viewport"/>
+<meta content="JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows." name="description"/>
+<title>Autodifferentiation and Asset Liability Management (AAD &amp; ALM) – JuliaActuary</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta content="../../" name="quarto:offset"/>
+<link href="../..//assets/logos/favicon.ico" rel="icon"/>
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet"/>
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-be14ce6d32a635bebd8f9e4e558f9eeb.css" id="quarto-text-highlighting-styles" rel="stylesheet"/>
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet"/>
+<link append-hash="true" data-mode="light" href="../../site_libs/bootstrap/bootstrap-4a135b976b00f53a3a768ff94eb1df18.min.css" id="quarto-bootstrap" rel="stylesheet"/>
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/>
+<script async="" data-goatcounter="https://juliaactuary.goatcounter.com/count" src="//gc.zgo.at/count.js"></script>
+<link href="../../styles-c416c153cdf24884.css" rel="stylesheet"/>
+</head>
+<body class="nav-fixed fullcontent quarto-light">
+<div id="quarto-search-results"></div>
+<header class="headroom fixed-top quarto-banner" id="quarto-header">
+<nav class="navbar navbar-expand-lg" data-bs-theme="dark">
+<div class="navbar-container container-fluid">
+<div class="navbar-brand-container mx-auto">
+<a class="navbar-brand navbar-brand-logo" href="../../index.html">
+<img alt="JuliaActuary Logo" class="navbar-logo light-content" src="../../assets/logos/android-chrome-512x512.png"/>
+<img alt="JuliaActuary Logo" class="navbar-logo dark-content" src="../../assets/logos/android-chrome-512x512.png"/>
+</a>
+<a class="navbar-brand" href="../../index.html">
+<span class="navbar-title">JuliaActuary</span>
+</a>
+</div>
+<div class="" id="quarto-search" title="Search"></div>
+<button aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" class="navbar-toggler" data-bs-target="#navbarCollapse" data-bs-toggle="collapse" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" role="menu" type="button">
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="collapse navbar-collapse" id="navbarCollapse">
+<ul class="navbar-nav navbar-nav-scroll ms-auto">
+<li class="nav-item">
+<a class="nav-link" href="../../packages.html">
+<span class="menu-text">Packages</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="https://docs.juliaactuary.org">
+<span class="menu-text">Docs</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="../../learn.html">
+<span class="menu-text">Learn</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="../../examples.html">
+<span class="menu-text">Examples</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="../../community.html">
+<span class="menu-text">Community</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="../../benchmarks.html">
+<span class="menu-text">Benchmarks</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="../../blog.html">
+<span class="menu-text">Blog</span></a>
+</li>
+<li class="nav-item">
+<a class="nav-link" href="https://modernfinancialmodeling.com">
+<span class="menu-text">Book</span></a>
+</li>
+<li class="nav-item compact">
+<a class="nav-link" href="https://github.com/JuliaActuary"> <i aria-label="JuliaActuary on GitHub" class="bi bi-github" role="img">
+</i>
+<span class="menu-text"></span></a>
+</li>
+<li class="nav-item compact">
+<a class="nav-link" href="../../all-posts.xml"> <i aria-label="RSS feed" class="bi bi-rss" role="img">
+</i>
+<span class="menu-text"></span></a>
+</li>
+</ul>
+</div> <!-- /navcollapse -->
+<div class="quarto-navbar-tools">
+</div>
+</div> <!-- /container-fluid -->
+</nav>
+</header>
+<!-- content -->
+<header class="quarto-title-block default page-columns page-full" id="title-block-header">
+<div class="quarto-title-banner page-columns page-full">
+<div class="quarto-title column-body">
+<h1 class="title">Autodifferentiation and Asset Liability Management (AAD &amp; ALM)</h1>
+<div>
+<div class="description">
+          JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows.
+        </div>
+</div>
+<div class="quarto-categories">
+<div class="quarto-category">modeling</div>
+<div class="quarto-category">autodiff</div>
+<div class="quarto-category">alm</div>
+</div>
+</div>
+</div>
+<div class="quarto-title-meta">
+</div>
+</header><div class="quarto-container page-columns page-rows-contents page-layout-article page-navbar" id="quarto-content">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+<p>Asset liability modeling requires computing derivatives of portfolio values with respect to yield curve changes. Traditional approaches use finite difference methods or analytical approximations, but automatic differentiation (“autodiff” or “AD”) provides exact derivatives with minimal additional computation. This post demonstrates how to implement ALM workflows using autodiff in Julia.</p>
+<div class="cell" data-execution_count="1" id="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a aria-hidden="true" href="#cb1-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">FinanceCore</span>              <span class="co"># provides Cashflow object</span></span>
+<span id="cb1-2"><a aria-hidden="true" href="#cb1-2" tabindex="-1"></a><span class="im">using</span> <span class="bu">DifferentiationInterface</span> <span class="co"># autodiff </span></span>
+<span id="cb1-3"><a aria-hidden="true" href="#cb1-3" tabindex="-1"></a><span class="im">import</span> <span class="bu">ForwardDiff</span>             <span class="co"># specific autodiff technique</span></span>
+<span id="cb1-4"><a aria-hidden="true" href="#cb1-4" tabindex="-1"></a><span class="im">using</span> <span class="bu">CairoMakie</span>               <span class="co"># plotting</span></span>
+<span id="cb1-5"><a aria-hidden="true" href="#cb1-5" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataInterpolations</span>       <span class="co"># yield curve interpolation</span></span>
+<span id="cb1-6"><a aria-hidden="true" href="#cb1-6" tabindex="-1"></a><span class="im">using</span> <span class="bu">Transducers</span>              <span class="co"># data aggregation</span></span>
+<span id="cb1-7"><a aria-hidden="true" href="#cb1-7" tabindex="-1"></a><span class="im">using</span> <span class="bu">JuMP</span>, <span class="bu">HiGHS</span>              <span class="co"># portfolio optimization</span></span>
+<span id="cb1-8"><a aria-hidden="true" href="#cb1-8" tabindex="-1"></a><span class="im">using</span> <span class="bu">LinearAlgebra</span>            <span class="co"># math</span></span>
+<span id="cb1-9"><a aria-hidden="true" href="#cb1-9" tabindex="-1"></a><span class="im">using</span> <span class="bu">BenchmarkTools</span>           <span class="co"># benchmarking</span></span>
+<span id="cb1-10"><a aria-hidden="true" href="#cb1-10" tabindex="-1"></a><span class="im">using</span> <span class="bu">OhMyThreads</span>              <span class="co"># multi-threading</span></span>
+<span id="cb1-11"><a aria-hidden="true" href="#cb1-11" tabindex="-1"></a></span>
+<span id="cb1-12"><a aria-hidden="true" href="#cb1-12" tabindex="-1"></a><span class="co"># Apply the site's custom Makie plot theme (cassette futurism).</span></span>
+<span id="cb1-13"><a aria-hidden="true" href="#cb1-13" tabindex="-1"></a><span class="fu">include</span>(<span class="fu">joinpath</span>(<span class="pp">@__DIR__</span>, <span class="st">".."</span>, <span class="st">".."</span>, <span class="st">"assets"</span>, <span class="st">"themes"</span>, <span class="st">"cassette_futurism.jl"</span>))</span>
+<span id="cb1-14"><a aria-hidden="true" href="#cb1-14" tabindex="-1"></a><span class="fu">set_theme!</span>(<span class="fu">cassette_futurism_theme</span>())</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</div>
+<section class="level2" id="interest-rate-curve-setup">
+<h2 class="anchored" data-anchor-id="interest-rate-curve-setup">Interest Rate Curve Setup</h2>
+<p>We start by constructing a yield curve using cubic spline interpolation:</p>
+<p>The <code>curve</code> function creates a discount factor curve from zero rates and time points. This curve will serve as input to our <code>value</code> function, which makes it straightforward to compute sensitivities by differentiating with respect to the rate parameters.</p>
+<div class="cell" data-execution_count="1" id="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><a aria-hidden="true" href="#cb2-1" tabindex="-1"></a></span>
+<span id="cb2-2"><a aria-hidden="true" href="#cb2-2" tabindex="-1"></a>zeros <span class="op">=</span> [<span class="fl">0.01</span>, <span class="fl">0.02</span>, <span class="fl">0.02</span>, <span class="fl">0.03</span>, <span class="fl">0.05</span>, <span class="fl">0.055</span>] <span class="co">#continuous</span></span>
+<span id="cb2-3"><a aria-hidden="true" href="#cb2-3" tabindex="-1"></a></span>
+<span id="cb2-4"><a aria-hidden="true" href="#cb2-4" tabindex="-1"></a>times <span class="op">=</span> [<span class="fl">1</span>., <span class="fl">2</span>., <span class="fl">3</span>., <span class="fl">5</span>., <span class="fl">10</span>., <span class="fl">20</span>.]</span>
+<span id="cb2-5"><a aria-hidden="true" href="#cb2-5" tabindex="-1"></a></span>
+<span id="cb2-6"><a aria-hidden="true" href="#cb2-6" tabindex="-1"></a><span class="kw">function</span> <span class="fu">curve</span>(zeros, times)</span>
+<span id="cb2-7"><a aria-hidden="true" href="#cb2-7" tabindex="-1"></a>    DataInterpolations.<span class="fu">CubicSpline</span>([<span class="fl">1.0</span>; <span class="fu">exp</span>.(<span class="op">-</span>zeros <span class="op">.*</span> times)], [<span class="fl">0</span>.; times])</span>
+<span id="cb2-8"><a aria-hidden="true" href="#cb2-8" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb2-9"><a aria-hidden="true" href="#cb2-9" tabindex="-1"></a></span>
+<span id="cb2-10"><a aria-hidden="true" href="#cb2-10" tabindex="-1"></a>c <span class="op">=</span> <span class="fu">curve</span>(zeros, times)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div class="ansi-escaped-output">
+<pre>CubicSpline with 7 points
+┌──────┬──────────┐
+│<span class="ansi-bold">    t </span>│<span class="ansi-bold">        u </span>│
+├──────┼──────────┤
+│  0.0 │      1.0 │
+│  1.0 │  0.99005 │
+│  2.0 │ 0.960789 │
+│  3.0 │ 0.941765 │
+│  5.0 │ 0.860708 │
+│ 10.0 │ 0.606531 │
+│ 20.0 │ 0.332871 │
+└──────┴──────────┘
+</pre>
+</div>
+</div>
+</div>
+</section>
+<section class="level2" id="asset-valuation-framework">
+<h2 class="anchored" data-anchor-id="asset-valuation-framework">Asset Valuation Framework</h2>
+<p>The core valuation function operates on any instrument that produces cashflows:</p>
+<div class="cell" data-execution_count="1" id="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a aria-hidden="true" href="#cb3-1" tabindex="-1"></a><span class="kw">function</span> <span class="fu">value</span>(curve, asset)</span>
+<span id="cb3-2"><a aria-hidden="true" href="#cb3-2" tabindex="-1"></a>    cfs <span class="op">=</span> <span class="fu">asset</span>(curve)</span>
+<span id="cb3-3"><a aria-hidden="true" href="#cb3-3" tabindex="-1"></a>    <span class="fu">mapreduce</span>(cf <span class="op">-&gt;</span> cf.amount <span class="op">*</span> <span class="fu">curve</span>(cf.time), <span class="op">+</span>, cfs)</span>
+<span id="cb3-4"><a aria-hidden="true" href="#cb3-4" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>value (generic function with 1 method)</code></pre>
+</div>
+</div>
+<p>This design separates the valuation logic from the instrument definition. Each asset type implements a callable interface that generates cashflows given a yield curve. Note how the asset itself gets passed the curve (the <code>asset(curve)</code> statement) to determine the cashflows.</p>
+<p>For fixed bonds, we create a structure that generates periodic coupon payments:</p>
+<div class="cell" data-execution_count="1" id="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb5-1"><a aria-hidden="true" href="#cb5-1" tabindex="-1"></a><span class="kw">struct</span> FixedBond{A,B,C}</span>
+<span id="cb5-2"><a aria-hidden="true" href="#cb5-2" tabindex="-1"></a>    coupon<span class="op">::</span><span class="dt">A</span></span>
+<span id="cb5-3"><a aria-hidden="true" href="#cb5-3" tabindex="-1"></a>    tenor<span class="op">::</span><span class="dt">B</span></span>
+<span id="cb5-4"><a aria-hidden="true" href="#cb5-4" tabindex="-1"></a>    periodicity<span class="op">::</span><span class="dt">C</span></span>
+<span id="cb5-5"><a aria-hidden="true" href="#cb5-5" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb5-6"><a aria-hidden="true" href="#cb5-6" tabindex="-1"></a><span class="kw">function</span> (b<span class="op">::</span><span class="dt">FixedBond</span>)(curve)</span>
+<span id="cb5-7"><a aria-hidden="true" href="#cb5-7" tabindex="-1"></a>    <span class="fu">map</span>(<span class="fl">1</span><span class="op">//</span>b.periodicity<span class="op">:</span><span class="fl">1</span><span class="op">//</span>b.periodicity<span class="op">:</span>b.tenor) <span class="cf">do</span> t</span>
+<span id="cb5-8"><a aria-hidden="true" href="#cb5-8" tabindex="-1"></a>        <span class="fu">Cashflow</span>(b.coupon <span class="op">/</span> b.periodicity <span class="op">+</span> (t <span class="op">==</span> b.tenor ? <span class="fl">1</span>. <span class="op">:</span> <span class="fl">0</span>.), t)</span>
+<span id="cb5-9"><a aria-hidden="true" href="#cb5-9" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb5-10"><a aria-hidden="true" href="#cb5-10" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb5-11"><a aria-hidden="true" href="#cb5-11" tabindex="-1"></a></span>
+<span id="cb5-12"><a aria-hidden="true" href="#cb5-12" tabindex="-1"></a><span class="kw">function</span> <span class="fu">par_yield</span>(curve, tenor, periodicity)</span>
+<span id="cb5-13"><a aria-hidden="true" href="#cb5-13" tabindex="-1"></a>    dfs <span class="op">=</span> <span class="fu">curve</span>.(<span class="fl">1</span><span class="op">//</span>periodicity<span class="op">:</span><span class="fl">1</span><span class="op">//</span>periodicity<span class="op">:</span>tenor)</span>
+<span id="cb5-14"><a aria-hidden="true" href="#cb5-14" tabindex="-1"></a></span>
+<span id="cb5-15"><a aria-hidden="true" href="#cb5-15" tabindex="-1"></a>    (<span class="fl">1</span> <span class="op">-</span> <span class="fu">last</span>(dfs)) <span class="op">/</span> <span class="fu">sum</span>(dfs) <span class="op">*</span> periodicity</span>
+<span id="cb5-16"><a aria-hidden="true" href="#cb5-16" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</div>
+<p>The <code>(b::FixedBond)(curve)</code> function (sometimes called a ‘functor’, since we are using the <code>b</code> object itself as the function invocation) takes the curve and returns an array of <code>Cashflow</code>s.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>Cashflow</code> objects are part of the <a href="https://juliaactuary.org/packages">JuliaActuary suite</a>. This allows the cashflows to be tied with the exact timepoint that they occur, rather than needing a bunch of logic to pre-determine a timestep (annual, quarterly, etc.) for which cashflows would get bucketed. This is more efficient in many cases and much simpler code.</p>
+</div>
+</div>
+<p>The <code>par_yield</code> function computes the coupon rate that prices the bond at par, which we’ll use to construct our asset universe.</p>
+<p>Here’s an example of bond cashflows and valuing that bond using the curve <code>c</code> that we constructed earlier.</p>
+<div class="cell" data-execution_count="1" id="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1"><a aria-hidden="true" href="#cb6-1" tabindex="-1"></a><span class="fu">FixedBond</span>(<span class="fl">0.08</span>, <span class="fl">10</span>, <span class="fl">2</span>)(c)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>20-element Vector{Cashflow{Float64, Rational{Int64}}}:
+ Cashflow{Float64, Rational{Int64}}(0.04, 1//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 1//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 3//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 2//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 5//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 3//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 7//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 4//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 9//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 5//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 11//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 6//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 13//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 7//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 15//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 8//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 17//2)
+ Cashflow{Float64, Rational{Int64}}(0.04, 9//1)
+ Cashflow{Float64, Rational{Int64}}(0.04, 19//2)
+ Cashflow{Float64, Rational{Int64}}(1.04, 10//1)</code></pre>
+</div>
+</div>
+<div class="cell" data-execution_count="1" id="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb8-1"><a aria-hidden="true" href="#cb8-1" tabindex="-1"></a><span class="fu">value</span>(c, <span class="fu">FixedBond</span>(<span class="fl">0.09</span>, <span class="fl">10</span>, <span class="fl">2</span>))</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>1.3526976075662451</code></pre>
+</div>
+</div>
+</section>
+<section class="level2" id="liability-modeling">
+<h2 class="anchored" data-anchor-id="liability-modeling">Liability Modeling</h2>
+<p>Deferred annuities require more complex modeling than fixed bonds due to policyholder behavior (optionality). The surrender rate depends on the difference between market rates and the guaranteed rate. The surrender function chosen below is arbitrary, but follows a typical pattern with much higher surrenders if the market rate on competing instruments is higher than what’s currently available. The account value accumulates at the guaranteed rate, and surrenders create negative cashflows representing benefit payments. Lastly, the <code>annuities</code> function is a wrapper function we will use to compute the portfolio value and ALM metrics later.</p>
+<div class="cell" data-execution_count="1" id="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a aria-hidden="true" href="#cb10-1" tabindex="-1"></a><span class="cf">begin</span></span>
+<span id="cb10-2"><a aria-hidden="true" href="#cb10-2" tabindex="-1"></a>    <span class="kw">struct</span> DeferredAnnuity{A,B}</span>
+<span id="cb10-3"><a aria-hidden="true" href="#cb10-3" tabindex="-1"></a>        tenor<span class="op">::</span><span class="dt">A</span></span>
+<span id="cb10-4"><a aria-hidden="true" href="#cb10-4" tabindex="-1"></a>        rate<span class="op">::</span><span class="dt">B</span></span>
+<span id="cb10-5"><a aria-hidden="true" href="#cb10-5" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb10-6"><a aria-hidden="true" href="#cb10-6" tabindex="-1"></a></span>
+<span id="cb10-7"><a aria-hidden="true" href="#cb10-7" tabindex="-1"></a>    <span class="kw">function</span> (d<span class="op">::</span><span class="dt">DeferredAnnuity</span>)(curve)</span>
+<span id="cb10-8"><a aria-hidden="true" href="#cb10-8" tabindex="-1"></a>        av <span class="op">=</span> <span class="fl">1</span>.</span>
+<span id="cb10-9"><a aria-hidden="true" href="#cb10-9" tabindex="-1"></a>        <span class="fu">map</span>(<span class="fl">1</span><span class="op">//</span><span class="fl">12</span><span class="op">:</span><span class="fl">1</span><span class="op">//</span><span class="fl">12</span><span class="op">:</span>d.tenor) <span class="cf">do</span> t</span>
+<span id="cb10-10"><a aria-hidden="true" href="#cb10-10" tabindex="-1"></a>            mkt_rate <span class="op">=</span> <span class="fu">-log</span>(<span class="fu">curve</span>(d.tenor) <span class="op">/</span> <span class="fu">curve</span>(t)) <span class="op">/</span> (d.tenor <span class="op">-</span> t)</span>
+<span id="cb10-11"><a aria-hidden="true" href="#cb10-11" tabindex="-1"></a>            av <span class="op">*=</span> <span class="fu">exp</span>(d.rate <span class="op">/</span> <span class="fl">12</span>)</span>
+<span id="cb10-12"><a aria-hidden="true" href="#cb10-12" tabindex="-1"></a>            rate_diff <span class="op">=</span> mkt_rate <span class="op">-</span> d.rate</span>
+<span id="cb10-13"><a aria-hidden="true" href="#cb10-13" tabindex="-1"></a>            sr <span class="op">=</span> t <span class="op">==</span> d.tenor ? <span class="fl">1.0</span> <span class="op">:</span> <span class="fu">surrender_rate</span>(rate_diff) <span class="op">/</span> <span class="fl">12</span></span>
+<span id="cb10-14"><a aria-hidden="true" href="#cb10-14" tabindex="-1"></a>            av_surr <span class="op">=</span> av <span class="op">*</span> sr</span>
+<span id="cb10-15"><a aria-hidden="true" href="#cb10-15" tabindex="-1"></a>            av <span class="op">-=</span> av_surr</span>
+<span id="cb10-16"><a aria-hidden="true" href="#cb10-16" tabindex="-1"></a>            <span class="fu">Cashflow</span>(<span class="op">-</span>av_surr, t)</span>
+<span id="cb10-17"><a aria-hidden="true" href="#cb10-17" tabindex="-1"></a></span>
+<span id="cb10-18"><a aria-hidden="true" href="#cb10-18" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb10-19"><a aria-hidden="true" href="#cb10-19" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb10-20"><a aria-hidden="true" href="#cb10-20" tabindex="-1"></a></span>
+<span id="cb10-21"><a aria-hidden="true" href="#cb10-21" tabindex="-1"></a>    <span class="kw">function</span> <span class="fu">surrender_rate</span>(rate_diff)</span>
+<span id="cb10-22"><a aria-hidden="true" href="#cb10-22" tabindex="-1"></a>        <span class="fl">1</span> <span class="op">/</span> (<span class="fl">1</span> <span class="op">+</span> <span class="fu">exp</span>(<span class="fl">3</span> <span class="op">-</span> rate_diff <span class="op">*</span> <span class="fl">60</span>))</span>
+<span id="cb10-23"><a aria-hidden="true" href="#cb10-23" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb10-24"><a aria-hidden="true" href="#cb10-24" tabindex="-1"></a>    <span class="kw">function</span> <span class="fu">annuities</span>(rates, portfolio)</span>
+<span id="cb10-25"><a aria-hidden="true" href="#cb10-25" tabindex="-1"></a>        times <span class="op">=</span> [<span class="fl">1</span>., <span class="fl">2</span>., <span class="fl">3</span>., <span class="fl">5</span>., <span class="fl">10</span>., <span class="fl">20</span>.]</span>
+<span id="cb10-26"><a aria-hidden="true" href="#cb10-26" tabindex="-1"></a></span>
+<span id="cb10-27"><a aria-hidden="true" href="#cb10-27" tabindex="-1"></a>        c <span class="op">=</span> <span class="fu">curve</span>(rates, times)</span>
+<span id="cb10-28"><a aria-hidden="true" href="#cb10-28" tabindex="-1"></a></span>
+<span id="cb10-29"><a aria-hidden="true" href="#cb10-29" tabindex="-1"></a>        <span class="co"># threaded map-reduce for more speed</span></span>
+<span id="cb10-30"><a aria-hidden="true" href="#cb10-30" tabindex="-1"></a>        OhMyThreads.<span class="fu">tmapreduce</span>(<span class="op">+</span>, <span class="fl">1</span><span class="op">:</span><span class="fu">length</span>(portfolio); ntasks<span class="op">=</span><span class="bu">Threads</span>.<span class="fu">nthreads</span>()) <span class="cf">do</span> i</span>
+<span id="cb10-31"><a aria-hidden="true" href="#cb10-31" tabindex="-1"></a>                <span class="fu">value</span>(c,portfolio[i])</span>
+<span id="cb10-32"><a aria-hidden="true" href="#cb10-32" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb10-33"><a aria-hidden="true" href="#cb10-33" tabindex="-1"></a>        <span class="co"># mapreduce(l -&gt; value(c,l),+,portfolio)</span></span>
+<span id="cb10-34"><a aria-hidden="true" href="#cb10-34" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb10-35"><a aria-hidden="true" href="#cb10-35" tabindex="-1"></a></span>
+<span id="cb10-36"><a aria-hidden="true" href="#cb10-36" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>annuities (generic function with 1 method)</code></pre>
+</div>
+</div>
+<p>Here’s what the surrender rate behavior looks like for different levels of market rates compared to the a 3% crediting rate.</p>
+<div class="cell" data-execution_count="1" id="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a aria-hidden="true" href="#cb12-1" tabindex="-1"></a><span class="kw">let</span></span>
+<span id="cb12-2"><a aria-hidden="true" href="#cb12-2" tabindex="-1"></a>    cred_rate <span class="op">=</span> <span class="fl">0.03</span></span>
+<span id="cb12-3"><a aria-hidden="true" href="#cb12-3" tabindex="-1"></a>    mkt_rates <span class="op">=</span> <span class="fl">0.005</span><span class="op">:</span><span class="fl">0.001</span><span class="op">:</span><span class="fl">0.08</span></span>
+<span id="cb12-4"><a aria-hidden="true" href="#cb12-4" tabindex="-1"></a>    rate_diff <span class="op">=</span> mkt_rates <span class="op">.-</span> cred_rate</span>
+<span id="cb12-5"><a aria-hidden="true" href="#cb12-5" tabindex="-1"></a></span>
+<span id="cb12-6"><a aria-hidden="true" href="#cb12-6" tabindex="-1"></a>    <span class="fu">lines</span>(rate_diff,<span class="fu">surrender_rate</span>.(rate_diff),</span>
+<span id="cb12-7"><a aria-hidden="true" href="#cb12-7" tabindex="-1"></a>    axis<span class="op">=</span>(</span>
+<span id="cb12-8"><a aria-hidden="true" href="#cb12-8" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Surrender rate by difference to market rate"</span>,</span>
+<span id="cb12-9"><a aria-hidden="true" href="#cb12-9" tabindex="-1"></a>        xlabel<span class="op">=</span><span class="st">"Rate Difference"</span>,</span>
+<span id="cb12-10"><a aria-hidden="true" href="#cb12-10" tabindex="-1"></a>        ylabel<span class="op">=</span><span class="st">"Annual Surrender Rate"</span></span>
+<span id="cb12-11"><a aria-hidden="true" href="#cb12-11" tabindex="-1"></a>    ))</span>
+<span id="cb12-12"><a aria-hidden="true" href="#cb12-12" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+<figure class="figure">
+<p><img alt="Annual surrender rate as a function of the difference between credited and market interest rates." class="img-fluid figure-img" decoding="async" height="450" loading="eager" src="index_files/figure-html/cell-10-output-1.svg" width="600"/></p>
+</figure>
+</div>
+</div>
+</div>
+<p>We model a large portfolio of these annuities with random tenors:</p>
+<div class="cell" data-execution_count="1" id="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb13-1"><a aria-hidden="true" href="#cb13-1" tabindex="-1"></a>liabilities <span class="op">=</span> <span class="fu">map</span>(<span class="fl">1</span><span class="op">:</span><span class="fl">100_000</span>) <span class="cf">do</span> i</span>
+<span id="cb13-2"><a aria-hidden="true" href="#cb13-2" tabindex="-1"></a>    tenor <span class="op">=</span> <span class="fu">rand</span>(<span class="fl">1</span><span class="op">:</span><span class="fl">20</span>)</span>
+<span id="cb13-3"><a aria-hidden="true" href="#cb13-3" tabindex="-1"></a>    <span class="fu">DeferredAnnuity</span>(tenor, <span class="fu">par_yield</span>(c,tenor,<span class="fl">12</span>)) </span>
+<span id="cb13-4"><a aria-hidden="true" href="#cb13-4" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>100000-element Vector{DeferredAnnuity{Int64, Float64}}:
+ DeferredAnnuity{Int64, Float64}(1, 0.009988829495716861)
+ DeferredAnnuity{Int64, Float64}(11, 0.048613487329580624)
+ DeferredAnnuity{Int64, Float64}(18, 0.05177859152668137)
+ DeferredAnnuity{Int64, Float64}(14, 0.05108046813021651)
+ DeferredAnnuity{Int64, Float64}(3, 0.019937936965500825)
+ DeferredAnnuity{Int64, Float64}(15, 0.05141229637424002)
+ DeferredAnnuity{Int64, Float64}(18, 0.05177859152668137)
+ DeferredAnnuity{Int64, Float64}(7, 0.03847750979086058)
+ DeferredAnnuity{Int64, Float64}(8, 0.0419258485355399)
+ DeferredAnnuity{Int64, Float64}(16, 0.051607152912174645)
+ ⋮
+ DeferredAnnuity{Int64, Float64}(14, 0.05108046813021651)
+ DeferredAnnuity{Int64, Float64}(10, 0.04698961087662551)
+ DeferredAnnuity{Int64, Float64}(12, 0.049761345150540474)
+ DeferredAnnuity{Int64, Float64}(6, 0.034366975211449755)
+ DeferredAnnuity{Int64, Float64}(17, 0.051714618573584406)
+ DeferredAnnuity{Int64, Float64}(9, 0.04476297466971608)
+ DeferredAnnuity{Int64, Float64}(8, 0.0419258485355399)
+ DeferredAnnuity{Int64, Float64}(14, 0.05108046813021651)
+ DeferredAnnuity{Int64, Float64}(14, 0.05108046813021651)</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout" class="callout-header d-flex align-content-center collapsed" data-bs-target=".callout-2-contents" data-bs-toggle="collapse">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Consolidating Cashflows
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div class="callout-2-contents callout-collapse collapse" id="callout-2">
+<div class="callout-body-container callout-body">
+<p>Later on we will generate vectors of vectors of cashflows without any guarantee that the timepoints will line up, making aggregating cashflows by timepoints a non-obvious task. There are many ways to accomplish this, but <a href="https://docs.juliaactuary.org/FinanceModels/stable/faq/#Why-does-the-package-rely-on-using-Transducers?">I like Transducers</a>.</p>
+<p>Transducers are unfamiliar to many people, and don’t let the presence deter you from the main points of this post. The details aren’t central to the point of this blog post so just skip over if confusing.</p>
+<div class="cell" data-execution_count="1" id="22">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb15-1"><a aria-hidden="true" href="#cb15-1" tabindex="-1"></a><span class="kw">function</span> <span class="fu">consolidate</span>(cashflows)</span>
+<span id="cb15-2"><a aria-hidden="true" href="#cb15-2" tabindex="-1"></a></span>
+<span id="cb15-3"><a aria-hidden="true" href="#cb15-3" tabindex="-1"></a>    cashflows <span class="op">|&gt;</span> <span class="co"># take the collection</span></span>
+<span id="cb15-4"><a aria-hidden="true" href="#cb15-4" tabindex="-1"></a>    <span class="fu">MapCat</span>(identity) <span class="op">|&gt;</span> <span class="co"># flatten it out without changing elements</span></span>
+<span id="cb15-5"><a aria-hidden="true" href="#cb15-5" tabindex="-1"></a>    <span class="co"># group by the time, and just keep and sum the amounts </span></span>
+<span id="cb15-6"><a aria-hidden="true" href="#cb15-6" tabindex="-1"></a>    <span class="fu">GroupBy</span>(x <span class="op">-&gt;</span> x.time, <span class="fu">Map</span>(last) <span class="op">⨟</span> <span class="fu">Map</span>(x <span class="op">-&gt;</span> x.amount), <span class="op">+</span>) <span class="op">|&gt;</span></span>
+<span id="cb15-7"><a aria-hidden="true" href="#cb15-7" tabindex="-1"></a>    <span class="fu">foldxl</span>(Transducers.right) <span class="co"># perform the aggregation and keep the final grouped result</span></span>
+<span id="cb15-8"><a aria-hidden="true" href="#cb15-8" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>consolidate (generic function with 1 method)</code></pre>
+</div>
+</div>
+<p>Example:</p>
+<div class="cell" data-execution_count="1" id="24">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb17-1"><a aria-hidden="true" href="#cb17-1" tabindex="-1"></a>cashflow_vectors <span class="op">=</span> [<span class="fu">l</span>(c) for l <span class="kw">in</span> liabilities]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>100000-element Vector{Vector{Cashflow{Float64, Rational{Int64}}}}:
+ [Cashflow{Float64, Rational{Int64}}(-0.004085858465737679, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004224514759559243, 1//6), Cashflow{Float64, Rational{Int64}}(-0.004388271423025512, 1//4), Cashflow{Float64, Rational{Int64}}(-0.004579427370077135, 1//3), Cashflow{Float64, Rational{Int64}}(-0.004800700750370862, 5//12), Cashflow{Float64, Rational{Int64}}(-0.0050552759234296805, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005346855772250516, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005679718326711681, 2//3), Cashflow{Float64, Rational{Int64}}(-0.006058775775797353, 3//4), Cashflow{Float64, Rational{Int64}}(-0.006489632610658917, 5//6), Cashflow{Float64, Rational{Int64}}(-0.0069786376879914045, 11//12), Cashflow{Float64, Rational{Int64}}(-0.9520883422854205, 1//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.0049038424385172375, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005003342312704534, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005104701202457077, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005207358411037622, 1//3), Cashflow{Float64, Rational{Int64}}(-0.005310692394094387, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005414017645807302, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005516582099269058, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005617565161865263, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005716076516180846, 3//4), Cashflow{Float64, Rational{Int64}}(-0.0058111558260197415, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.005407598148241427, 41//4), Cashflow{Float64, Rational{Int64}}(-0.005320442564745627, 31//3), Cashflow{Float64, Rational{Int64}}(-0.0052350166727639195, 125//12), Cashflow{Float64, Rational{Int64}}(-0.005151284793128043, 21//2), Cashflow{Float64, Rational{Int64}}(-0.005069212027467017, 127//12), Cashflow{Float64, Rational{Int64}}(-0.004988764241340426, 32//3), Cashflow{Float64, Rational{Int64}}(-0.0049099080477190945, 43//4), Cashflow{Float64, Rational{Int64}}(-0.004832610790807698, 65//6), Cashflow{Float64, Rational{Int64}}(-0.004756840530202081, 131//12), Cashflow{Float64, Rational{Int64}}(-0.3673579326275773, 11//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.00484668200548985, 1//12), Cashflow{Float64, Rational{Int64}}(-0.0049100274641540355, 1//6), Cashflow{Float64, Rational{Int64}}(-0.004973771861878092, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005037561154641696, 1//3), Cashflow{Float64, Rational{Int64}}(-0.005101018961600112, 5//12), Cashflow{Float64, Rational{Int64}}(-0.00516374613478892, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005225320508363633, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00528529684781004, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005343207020245248, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005398560407581078, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.0028498899525714987, 69//4), Cashflow{Float64, Rational{Int64}}(-0.0028466477109700184, 52//3), Cashflow{Float64, Rational{Int64}}(-0.0028438381970336854, 209//12), Cashflow{Float64, Rational{Int64}}(-0.0028414643370289795, 35//2), Cashflow{Float64, Rational{Int64}}(-0.0028395292581497736, 211//12), Cashflow{Float64, Rational{Int64}}(-0.0028380362943343424, 53//3), Cashflow{Float64, Rational{Int64}}(-0.002836988992328804, 71//4), Cashflow{Float64, Rational{Int64}}(-0.002836391118006782, 107//6), Cashflow{Float64, Rational{Int64}}(-0.0028362466629578338, 215//12), Cashflow{Float64, Rational{Int64}}(-0.6510276535254121, 18//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004989026914463392, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005072503613158184, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005157007583915993, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005242076337285006, 1//3), Cashflow{Float64, Rational{Int64}}(-0.0053272085834838116, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005411862934794599, 1//2), Cashflow{Float64, Rational{Int64}}(-0.0054954569390823806, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00557736649771718, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005656925723839015, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005733427299288154, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.003404660033356735, 53//4), Cashflow{Float64, Rational{Int64}}(-0.0033708218012461827, 40//3), Cashflow{Float64, Rational{Int64}}(-0.003337581040356867, 161//12), Cashflow{Float64, Rational{Int64}}(-0.0033049298363434097, 27//2), Cashflow{Float64, Rational{Int64}}(-0.003272860428437546, 163//12), Cashflow{Float64, Rational{Int64}}(-0.0032413652074448113, 41//3), Cashflow{Float64, Rational{Int64}}(-0.003210436713800933, 55//4), Cashflow{Float64, Rational{Int64}}(-0.003180067635691048, 83//6), Cashflow{Float64, Rational{Int64}}(-0.0031502508072285204, 167//12), Cashflow{Float64, Rational{Int64}}(-0.4672090174521514, 14//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.0040787064420970826, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004181837084799977, 1//6), Cashflow{Float64, Rational{Int64}}(-0.004290237133783712, 1//4), Cashflow{Float64, Rational{Int64}}(-0.004402449495381768, 1//3), Cashflow{Float64, Rational{Int64}}(-0.00451663974771565, 5//12), Cashflow{Float64, Rational{Int64}}(-0.004630522083421415, 1//2), Cashflow{Float64, Rational{Int64}}(-0.004741279733252552, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00484548256916171, 2//3), Cashflow{Float64, Rational{Int64}}(-0.004939006489146975, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005016961898414784, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.0034881369196172805, 9//4), Cashflow{Float64, Rational{Int64}}(-0.0034750286149361565, 7//3), Cashflow{Float64, Rational{Int64}}(-0.0034894594281216834, 29//12), Cashflow{Float64, Rational{Int64}}(-0.0035317716401467763, 5//2), Cashflow{Float64, Rational{Int64}}(-0.0036029399996526067, 31//12), Cashflow{Float64, Rational{Int64}}(-0.0037046064641791895, 8//3), Cashflow{Float64, Rational{Int64}}(-0.0038391371219646596, 11//4), Cashflow{Float64, Rational{Int64}}(-0.00400970300555729, 17//6), Cashflow{Float64, Rational{Int64}}(-0.004220386926584579, 35//12), Cashflow{Float64, Rational{Int64}}(-0.9066566084455148, 3//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004969120405811204, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005047050365765408, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005125802688680543, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005204945068597846, 1//3), Cashflow{Float64, Rational{Int64}}(-0.005284011648055461, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005362502043055925, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005439880651722219, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005515576287951582, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005588982183192956, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005659456401106093, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.003095135904573605, 57//4), Cashflow{Float64, Rational{Int64}}(-0.0030702310298667437, 43//3), Cashflow{Float64, Rational{Int64}}(-0.003045806631755013, 173//12), Cashflow{Float64, Rational{Int64}}(-0.0030218578210388625, 29//2), Cashflow{Float64, Rational{Int64}}(-0.0029983798227155747, 175//12), Cashflow{Float64, Rational{Int64}}(-0.0029753679754469797, 44//3), Cashflow{Float64, Rational{Int64}}(-0.0029528177310823808, 59//4), Cashflow{Float64, Rational{Int64}}(-0.0029307246542385214, 89//6), Cashflow{Float64, Rational{Int64}}(-0.0029090844219367973, 179//12), Cashflow{Float64, Rational{Int64}}(-0.513456896562433, 15//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.00484668200548985, 1//12), Cashflow{Float64, Rational{Int64}}(-0.0049100274641540355, 1//6), Cashflow{Float64, Rational{Int64}}(-0.004973771861878092, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005037561154641696, 1//3), Cashflow{Float64, Rational{Int64}}(-0.005101018961600112, 5//12), Cashflow{Float64, Rational{Int64}}(-0.00516374613478892, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005225320508363633, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00528529684781004, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005343207020245248, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005398560407581078, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.0028498899525714987, 69//4), Cashflow{Float64, Rational{Int64}}(-0.0028466477109700184, 52//3), Cashflow{Float64, Rational{Int64}}(-0.0028438381970336854, 209//12), Cashflow{Float64, Rational{Int64}}(-0.0028414643370289795, 35//2), Cashflow{Float64, Rational{Int64}}(-0.0028395292581497736, 211//12), Cashflow{Float64, Rational{Int64}}(-0.0028380362943343424, 53//3), Cashflow{Float64, Rational{Int64}}(-0.002836988992328804, 71//4), Cashflow{Float64, Rational{Int64}}(-0.002836391118006782, 107//6), Cashflow{Float64, Rational{Int64}}(-0.0028362466629578338, 215//12), Cashflow{Float64, Rational{Int64}}(-0.6510276535254121, 18//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004424258662627023, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004531287849794747, 1//6), Cashflow{Float64, Rational{Int64}}(-0.004641425855601325, 1//4), Cashflow{Float64, Rational{Int64}}(-0.004753930805967418, 1//3), Cashflow{Float64, Rational{Int64}}(-0.004867946524016453, 5//12), Cashflow{Float64, Rational{Int64}}(-0.004982492484160319, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005096454586812677, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005208577175287752, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005317456788965952, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005421538222340484, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.010779718099495577, 25//4), Cashflow{Float64, Rational{Int64}}(-0.010707757626314915, 19//3), Cashflow{Float64, Rational{Int64}}(-0.01063260474415043, 77//12), Cashflow{Float64, Rational{Int64}}(-0.010554332167721845, 13//2), Cashflow{Float64, Rational{Int64}}(-0.01047301604582292, 79//12), Cashflow{Float64, Rational{Int64}}(-0.010388735819327524, 20//3), Cashflow{Float64, Rational{Int64}}(-0.010301574071366447, 27//4), Cashflow{Float64, Rational{Int64}}(-0.010211616370121152, 41//6), Cashflow{Float64, Rational{Int64}}(-0.010118951104718079, 83//12), Cashflow{Float64, Rational{Int64}}(-0.48575081864113745, 7//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004557385177676505, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004664387545950275, 1//6), Cashflow{Float64, Rational{Int64}}(-0.0047742008193853965, 1//4), Cashflow{Float64, Rational{Int64}}(-0.00488614452367044, 1//3), Cashflow{Float64, Rational{Int64}}(-0.004999441950790049, 5//12), Cashflow{Float64, Rational{Int64}}(-0.0051132127602090665, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005226466320959016, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005338096093052123, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005446875388809937, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005551454897149994, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.009612003204621645, 29//4), Cashflow{Float64, Rational{Int64}}(-0.009517691790623088, 22//3), Cashflow{Float64, Rational{Int64}}(-0.009421239317538287, 89//12), Cashflow{Float64, Rational{Int64}}(-0.009322735198487444, 15//2), Cashflow{Float64, Rational{Int64}}(-0.009222270238825802, 91//12), Cashflow{Float64, Rational{Int64}}(-0.009119936465989032, 23//3), Cashflow{Float64, Rational{Int64}}(-0.009015826957992887, 31//4), Cashflow{Float64, Rational{Int64}}(-0.008910035671122777, 47//6), Cashflow{Float64, Rational{Int64}}(-0.008802657267349105, 95//12), Cashflow{Float64, Rational{Int64}}(-0.4224849041397684, 8//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004934341012856126, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005006985379965156, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005080281729186395, 1//4), Cashflow{Float64, Rational{Int64}}(-0.0051538260967086925, 1//3), Cashflow{Float64, Rational{Int64}}(-0.00522718538625404, 5//12), Cashflow{Float64, Rational{Int64}}(-0.00529989663220021, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005371466505717817, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005441371096268787, 2//3), Cashflow{Float64, Rational{Int64}}(-0.0055090560020900166, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005573936764447176, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.0029003255089834427, 61//4), Cashflow{Float64, Rational{Int64}}(-0.002882910770566691, 46//3), Cashflow{Float64, Rational{Int64}}(-0.0028659134998877214, 185//12), Cashflow{Float64, Rational{Int64}}(-0.0028493311657012427, 31//2), Cashflow{Float64, Rational{Int64}}(-0.0028331613441325196, 187//12), Cashflow{Float64, Rational{Int64}}(-0.002817401719508703, 47//3), Cashflow{Float64, Rational{Int64}}(-0.0028020500852618748, 63//4), Cashflow{Float64, Rational{Int64}}(-0.002787104344907078, 95//6), Cashflow{Float64, Rational{Int64}}(-0.0027725625130955237, 191//12), Cashflow{Float64, Rational{Int64}}(-0.5617474374389465, 16//1)]
+ ⋮
+ [Cashflow{Float64, Rational{Int64}}(-0.004989026914463392, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005072503613158184, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005157007583915993, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005242076337285006, 1//3), Cashflow{Float64, Rational{Int64}}(-0.0053272085834838116, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005411862934794599, 1//2), Cashflow{Float64, Rational{Int64}}(-0.0054954569390823806, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00557736649771718, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005656925723839015, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005733427299288154, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.003404660033356735, 53//4), Cashflow{Float64, Rational{Int64}}(-0.0033708218012461827, 40//3), Cashflow{Float64, Rational{Int64}}(-0.003337581040356867, 161//12), Cashflow{Float64, Rational{Int64}}(-0.0033049298363434097, 27//2), Cashflow{Float64, Rational{Int64}}(-0.003272860428437546, 163//12), Cashflow{Float64, Rational{Int64}}(-0.0032413652074448113, 41//3), Cashflow{Float64, Rational{Int64}}(-0.003210436713800933, 55//4), Cashflow{Float64, Rational{Int64}}(-0.003180067635691048, 83//6), Cashflow{Float64, Rational{Int64}}(-0.0031502508072285204, 167//12), Cashflow{Float64, Rational{Int64}}(-0.4672090174521514, 14//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.00481332732100046, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004916762617369714, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005022383704013293, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005129594803825976, 1//3), Cashflow{Float64, Rational{Int64}}(-0.0052377293885511635, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005346046016977911, 1//2), Cashflow{Float64, Rational{Int64}}(-0.00545372475908839, 7//12), Cashflow{Float64, Rational{Int64}}(-0.0055598643674477045, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005663480372766219, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005763504295428749, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.006786789334747034, 37//4), Cashflow{Float64, Rational{Int64}}(-0.006678902764107166, 28//3), Cashflow{Float64, Rational{Int64}}(-0.006570743488049318, 113//12), Cashflow{Float64, Rational{Int64}}(-0.006462374548703682, 19//2), Cashflow{Float64, Rational{Int64}}(-0.006353857780024903, 115//12), Cashflow{Float64, Rational{Int64}}(-0.006245253761982951, 29//3), Cashflow{Float64, Rational{Int64}}(-0.006136621780119885, 39//4), Cashflow{Float64, Rational{Int64}}(-0.006028019790513907, 59//6), Cashflow{Float64, Rational{Int64}}(-0.005919504390143346, 119//12), Cashflow{Float64, Rational{Int64}}(-0.35934756328783796, 10//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004961099093861061, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005055658321176967, 1//6), Cashflow{Float64, Rational{Int64}}(-0.0051517659271625785, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005248894972452931, 1//3), Cashflow{Float64, Rational{Int64}}(-0.0053464662084109875, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005443845753613525, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005540343217294943, 7//12), Cashflow{Float64, Rational{Int64}}(-0.0056352103608925804, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005727640395032597, 3//4), Cashflow{Float64, Rational{Int64}}(-0.0058167680149368624, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.00448186407908259, 45//4), Cashflow{Float64, Rational{Int64}}(-0.004420023164615087, 34//3), Cashflow{Float64, Rational{Int64}}(-0.004359312015469468, 137//12), Cashflow{Float64, Rational{Int64}}(-0.004299710096059417, 23//2), Cashflow{Float64, Rational{Int64}}(-0.004241197285320075, 139//12), Cashflow{Float64, Rational{Int64}}(-0.0041837538685546224, 35//3), Cashflow{Float64, Rational{Int64}}(-0.0041273605294409816, 47//4), Cashflow{Float64, Rational{Int64}}(-0.0040719983421960235, 71//6), Cashflow{Float64, Rational{Int64}}(-0.004017648763896468, 143//12), Cashflow{Float64, Rational{Int64}}(-0.3913747165242466, 12//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004301332491386756, 1//12), Cashflow{Float64, Rational{Int64}}(-0.0044071184208873074, 1//6), Cashflow{Float64, Rational{Int64}}(-0.00451629225141493, 1//4), Cashflow{Float64, Rational{Int64}}(-0.0046280247264367715, 1//3), Cashflow{Float64, Rational{Int64}}(-0.004741347452432045, 5//12), Cashflow{Float64, Rational{Int64}}(-0.004855138848072489, 1//2), Cashflow{Float64, Rational{Int64}}(-0.004968110976452113, 7//12), Cashflow{Float64, Rational{Int64}}(-0.0050787978823524, 2//3), Cashflow{Float64, Rational{Int64}}(-0.0051855461888944306, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005286508851390791, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.011780863294736791, 21//4), Cashflow{Float64, Rational{Int64}}(-0.011738264026137453, 16//3), Cashflow{Float64, Rational{Int64}}(-0.01169163300621344, 65//12), Cashflow{Float64, Rational{Int64}}(-0.011641008699292944, 11//2), Cashflow{Float64, Rational{Int64}}(-0.011586434517280465, 67//12), Cashflow{Float64, Rational{Int64}}(-0.011527958764806496, 17//3), Cashflow{Float64, Rational{Int64}}(-0.01146563457221412, 23//4), Cashflow{Float64, Rational{Int64}}(-0.011399519816458797, 35//6), Cashflow{Float64, Rational{Int64}}(-0.011329677030052618, 71//12), Cashflow{Float64, Rational{Int64}}(-0.5650948727319837, 6//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004891215295878957, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004958966692784059, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005027230356527339, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005095628499248275, 1//3), Cashflow{Float64, Rational{Int64}}(-0.005163757905081053, 5//12), Cashflow{Float64, Rational{Int64}}(-0.0052311893693252655, 1//2), Cashflow{Float64, Rational{Int64}}(-0.0052974673461451335, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005362109830380762, 2//3), Cashflow{Float64, Rational{Int64}}(-0.0054246084999782515, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005484429146402067, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.00281549132409045, 65//4), Cashflow{Float64, Rational{Int64}}(-0.0028050122556286493, 49//3), Cashflow{Float64, Rational{Int64}}(-0.00279493303752313, 197//12), Cashflow{Float64, Rational{Int64}}(-0.0027852535075186717, 33//2), Cashflow{Float64, Rational{Int64}}(-0.0027759736354747693, 199//12), Cashflow{Float64, Rational{Int64}}(-0.002767093526022738, 50//3), Cashflow{Float64, Rational{Int64}}(-0.0027586134213474886, 67//4), Cashflow{Float64, Rational{Int64}}(-0.0027505337040978593, 101//6), Cashflow{Float64, Rational{Int64}}(-0.002742854900433503, 203//12), Cashflow{Float64, Rational{Int64}}(-0.6089189939944261, 17//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.00469206916013884, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004797944275763207, 1//6), Cashflow{Float64, Rational{Int64}}(-0.00490632362599739, 1//4), Cashflow{Float64, Rational{Int64}}(-0.0050165731210517475, 1//3), Cashflow{Float64, Rational{Int64}}(-0.005127976422810296, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005239729406817578, 1//2), Cashflow{Float64, Rational{Int64}}(-0.00535093528564478, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005460600611106549, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005567632398211778, 3//4), Cashflow{Float64, Rational{Int64}}(-0.0056708366385607965, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.008258197444484435, 33//4), Cashflow{Float64, Rational{Int64}}(-0.008152106726561411, 25//3), Cashflow{Float64, Rational{Int64}}(-0.008044931783812803, 101//12), Cashflow{Float64, Rational{Int64}}(-0.00793675620948152, 17//2), Cashflow{Float64, Rational{Int64}}(-0.007827663182837102, 103//12), Cashflow{Float64, Rational{Int64}}(-0.007717735341455881, 26//3), Cashflow{Float64, Rational{Int64}}(-0.007607054657307641, 35//4), Cashflow{Float64, Rational{Int64}}(-0.007495702316979209, 53//6), Cashflow{Float64, Rational{Int64}}(-0.0073837586063478095, 107//12), Cashflow{Float64, Rational{Int64}}(-0.37840410914288675, 9//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004557385177676505, 1//12), Cashflow{Float64, Rational{Int64}}(-0.004664387545950275, 1//6), Cashflow{Float64, Rational{Int64}}(-0.0047742008193853965, 1//4), Cashflow{Float64, Rational{Int64}}(-0.00488614452367044, 1//3), Cashflow{Float64, Rational{Int64}}(-0.004999441950790049, 5//12), Cashflow{Float64, Rational{Int64}}(-0.0051132127602090665, 1//2), Cashflow{Float64, Rational{Int64}}(-0.005226466320959016, 7//12), Cashflow{Float64, Rational{Int64}}(-0.005338096093052123, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005446875388809937, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005551454897149994, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.009612003204621645, 29//4), Cashflow{Float64, Rational{Int64}}(-0.009517691790623088, 22//3), Cashflow{Float64, Rational{Int64}}(-0.009421239317538287, 89//12), Cashflow{Float64, Rational{Int64}}(-0.009322735198487444, 15//2), Cashflow{Float64, Rational{Int64}}(-0.009222270238825802, 91//12), Cashflow{Float64, Rational{Int64}}(-0.009119936465989032, 23//3), Cashflow{Float64, Rational{Int64}}(-0.009015826957992887, 31//4), Cashflow{Float64, Rational{Int64}}(-0.008910035671122777, 47//6), Cashflow{Float64, Rational{Int64}}(-0.008802657267349105, 95//12), Cashflow{Float64, Rational{Int64}}(-0.4224849041397684, 8//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004989026914463392, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005072503613158184, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005157007583915993, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005242076337285006, 1//3), Cashflow{Float64, Rational{Int64}}(-0.0053272085834838116, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005411862934794599, 1//2), Cashflow{Float64, Rational{Int64}}(-0.0054954569390823806, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00557736649771718, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005656925723839015, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005733427299288154, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.003404660033356735, 53//4), Cashflow{Float64, Rational{Int64}}(-0.0033708218012461827, 40//3), Cashflow{Float64, Rational{Int64}}(-0.003337581040356867, 161//12), Cashflow{Float64, Rational{Int64}}(-0.0033049298363434097, 27//2), Cashflow{Float64, Rational{Int64}}(-0.003272860428437546, 163//12), Cashflow{Float64, Rational{Int64}}(-0.0032413652074448113, 41//3), Cashflow{Float64, Rational{Int64}}(-0.003210436713800933, 55//4), Cashflow{Float64, Rational{Int64}}(-0.003180067635691048, 83//6), Cashflow{Float64, Rational{Int64}}(-0.0031502508072285204, 167//12), Cashflow{Float64, Rational{Int64}}(-0.4672090174521514, 14//1)]
+ [Cashflow{Float64, Rational{Int64}}(-0.004989026914463392, 1//12), Cashflow{Float64, Rational{Int64}}(-0.005072503613158184, 1//6), Cashflow{Float64, Rational{Int64}}(-0.005157007583915993, 1//4), Cashflow{Float64, Rational{Int64}}(-0.005242076337285006, 1//3), Cashflow{Float64, Rational{Int64}}(-0.0053272085834838116, 5//12), Cashflow{Float64, Rational{Int64}}(-0.005411862934794599, 1//2), Cashflow{Float64, Rational{Int64}}(-0.0054954569390823806, 7//12), Cashflow{Float64, Rational{Int64}}(-0.00557736649771718, 2//3), Cashflow{Float64, Rational{Int64}}(-0.005656925723839015, 3//4), Cashflow{Float64, Rational{Int64}}(-0.005733427299288154, 5//6)  …  Cashflow{Float64, Rational{Int64}}(-0.003404660033356735, 53//4), Cashflow{Float64, Rational{Int64}}(-0.0033708218012461827, 40//3), Cashflow{Float64, Rational{Int64}}(-0.003337581040356867, 161//12), Cashflow{Float64, Rational{Int64}}(-0.0033049298363434097, 27//2), Cashflow{Float64, Rational{Int64}}(-0.003272860428437546, 163//12), Cashflow{Float64, Rational{Int64}}(-0.0032413652074448113, 41//3), Cashflow{Float64, Rational{Int64}}(-0.003210436713800933, 55//4), Cashflow{Float64, Rational{Int64}}(-0.003180067635691048, 83//6), Cashflow{Float64, Rational{Int64}}(-0.0031502508072285204, 167//12), Cashflow{Float64, Rational{Int64}}(-0.4672090174521514, 14//1)]</code></pre>
+</div>
+</div>
+<p>And running <code>consolidate</code> groups the cashflows into <code>timepoint =&gt; amount</code> pairs.</p>
+<div class="cell" data-execution_count="1" id="26">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb19-1"><a aria-hidden="true" href="#cb19-1" tabindex="-1"></a><span class="fu">consolidate</span>(cashflow_vectors)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>Transducers.GroupByViewDict{Rational{Int64}, Float64, Transducers.DefaultInitOf{typeof(+)}, Dict{Rational{Int64}, Float64}}(167//12 =&gt; -115.38828289652774, 6 =&gt; -3476.5426192700997, 77//12 =&gt; -588.1804546360012, 19//3 =&gt; -591.4184331554764, 53//4 =&gt; -122.23788146540367, 121//12 =&gt; -255.05654804592595, 233//12 =&gt; -17.24182455114121, 43//4 =&gt; -232.76355469942777, 23//4 =&gt; -668.5867059421439, 101//12 =&gt; -398.5126457294305…)</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>Here’s a visualization of the liability cashflows, showing that when the interest rates are bumped up slightly, that there is more surrenders that occur earlier on (so there’s fewer policies around at the time of each maturity). Negative cashflows are outflows:</p>
+<div class="cell" data-execution_count="1" id="28">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb21-1"><a aria-hidden="true" href="#cb21-1" tabindex="-1"></a><span class="kw">let</span></span>
+<span id="cb21-2"><a aria-hidden="true" href="#cb21-2" tabindex="-1"></a>    d <span class="op">=</span> <span class="fu">consolidate</span>([<span class="fu">p</span>(c) for p <span class="kw">in</span> liabilities])</span>
+<span id="cb21-3"><a aria-hidden="true" href="#cb21-3" tabindex="-1"></a>    ks <span class="op">=</span> <span class="fu">collect</span>(<span class="fu">keys</span>(d)) <span class="op">|&gt;</span> sort!</span>
+<span id="cb21-4"><a aria-hidden="true" href="#cb21-4" tabindex="-1"></a>    vs <span class="op">=</span> [d[k] for k <span class="kw">in</span> ks]</span>
+<span id="cb21-5"><a aria-hidden="true" href="#cb21-5" tabindex="-1"></a></span>
+<span id="cb21-6"><a aria-hidden="true" href="#cb21-6" tabindex="-1"></a>    c2 <span class="op">=</span> <span class="fu">curve</span>(zeros <span class="op">.+</span> <span class="fl">0.005</span>, times)</span>
+<span id="cb21-7"><a aria-hidden="true" href="#cb21-7" tabindex="-1"></a>    d2 <span class="op">=</span> <span class="fu">consolidate</span>([<span class="fu">p</span>(c2) for p <span class="kw">in</span> liabilities])</span>
+<span id="cb21-8"><a aria-hidden="true" href="#cb21-8" tabindex="-1"></a>    ks2 <span class="op">=</span> <span class="fu">collect</span>(<span class="fu">keys</span>(d2)) <span class="op">|&gt;</span> sort!</span>
+<span id="cb21-9"><a aria-hidden="true" href="#cb21-9" tabindex="-1"></a>    vs2 <span class="op">=</span> [d2[k] for k <span class="kw">in</span> ks2]</span>
+<span id="cb21-10"><a aria-hidden="true" href="#cb21-10" tabindex="-1"></a></span>
+<span id="cb21-11"><a aria-hidden="true" href="#cb21-11" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size <span class="op">=</span> (<span class="fl">900</span>, <span class="fl">600</span>))</span>
+<span id="cb21-12"><a aria-hidden="true" href="#cb21-12" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>], </span>
+<span id="cb21-13"><a aria-hidden="true" href="#cb21-13" tabindex="-1"></a>        xlabel <span class="op">=</span> <span class="st">"Time (Years)"</span>,</span>
+<span id="cb21-14"><a aria-hidden="true" href="#cb21-14" tabindex="-1"></a>        ylabel <span class="op">=</span> <span class="st">"Cashflow Amount (cumulative)"</span>,</span>
+<span id="cb21-15"><a aria-hidden="true" href="#cb21-15" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">"Cumulative Liability Cashflows: Base vs +50bp Rate Shock"</span>,</span>
+<span id="cb21-16"><a aria-hidden="true" href="#cb21-16" tabindex="-1"></a>    )</span>
+<span id="cb21-17"><a aria-hidden="true" href="#cb21-17" tabindex="-1"></a></span>
+<span id="cb21-18"><a aria-hidden="true" href="#cb21-18" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, ks, <span class="fu">cumsum</span>(vs), label <span class="op">=</span> <span class="st">"Base Scenario"</span>)</span>
+<span id="cb21-19"><a aria-hidden="true" href="#cb21-19" tabindex="-1"></a></span>
+<span id="cb21-20"><a aria-hidden="true" href="#cb21-20" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, ks2, <span class="fu">cumsum</span>(vs2), label <span class="op">=</span> <span class="st">"+50bp Rate Shock"</span>)</span>
+<span id="cb21-21"><a aria-hidden="true" href="#cb21-21" tabindex="-1"></a></span>
+<span id="cb21-22"><a aria-hidden="true" href="#cb21-22" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax, position <span class="op">=</span> <span class="op">:</span>rb)</span>
+<span id="cb21-23"><a aria-hidden="true" href="#cb21-23" tabindex="-1"></a></span>
+<span id="cb21-24"><a aria-hidden="true" href="#cb21-24" tabindex="-1"></a>    f</span>
+<span id="cb21-25"><a aria-hidden="true" href="#cb21-25" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+<figure class="figure">
+<p><img alt="Cumulative liability cashflows under the base scenario and a fifty basis point rate increase." class="img-fluid figure-img" decoding="async" height="600" loading="lazy" src="index_files/figure-html/cell-15-output-1.svg" width="900"/></p>
+</figure>
+</div>
+</div>
+</div>
+<p>In the upwards shaped yield curve, without a surrender charge or market value adjustment, many mid-to-late-duration policyholders elect to surrender instead of hold to maturity.</p>
+</section>
+<section class="level2" id="computing-derivatives-with-autodiff">
+<h2 class="anchored" data-anchor-id="computing-derivatives-with-autodiff">Computing Derivatives with Autodiff</h2>
+<p>Rather than approximating derivatives through finite differences, autodiff computes exact values, gradients, and Hessians:</p>
+<p>The <code>value_gradient_and_hessian</code> function returns the present value, key rate durations (gradient), and convexities (Hessian diagonal) for the entire liability portfolio. We compute similar derivatives for each potential asset.</p>
+<div class="cell" data-execution_count="1" id="30">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb22-1"><a aria-hidden="true" href="#cb22-1" tabindex="-1"></a>vgh_liab <span class="op">=</span> <span class="kw">let</span></span>
+<span id="cb22-2"><a aria-hidden="true" href="#cb22-2" tabindex="-1"></a>    <span class="fu">value_gradient_and_hessian</span>(z <span class="op">-&gt;</span> <span class="fu">annuities</span>(z, liabilities), <span class="fu">AutoForwardDiff</span>(), zeros)</span>
+<span id="cb22-3"><a aria-hidden="true" href="#cb22-3" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>(-102342.70578791756, [11361.401670472067, 30022.260938377476, 29342.067950043573, 256814.9352377915, 123982.85851618621, 6569.901583081439], [-166563.37510676673 197408.151177275 … 8650.57215904071 -42216.368452116374; 197408.1511772747 -1.6782897101469159e6 … 2.497091583151462e6 1.2707944285740166e6; … ; 8650.572159040628 2.4970915831514634e6 … -3.730447366845256e7 -2.7456109908992173e6; -42216.3684521164 1.2707944285740163e6 … -2.745610990899224e6 -2.155782542620245e7])</code></pre>
+</div>
+</div>
+<section class="level3" id="gradients-and-hessians-in-alm">
+<h3 class="anchored" data-anchor-id="gradients-and-hessians-in-alm">Gradients and Hessians in ALM</h3>
+<p>Let’s dive into the results here a little bit.</p>
+<p>The first element of <code>vgh_liab</code> is the value of the liability portfolio using the yield curve constructed earlier:</p>
+<div class="cell" data-execution_count="1" id="32">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb24-1"><a aria-hidden="true" href="#cb24-1" tabindex="-1"></a>vgh_liab[<span class="fl">1</span>]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>-102342.70578791756</code></pre>
+</div>
+</div>
+<p>The second element of <code>vgh_liab</code> is the partial derivative with respect to each of the inputs (here, just the <code>zeros</code> rates that dictate the curve). The sum of the partials is the (dollar) sensitivity of the liabilities to a parallel shift in rates — a dollar duration, which becomes the effective duration once divided by the value (shown below).</p>
+<div class="cell" data-execution_count="1" id="34">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb26-1"><a aria-hidden="true" href="#cb26-1" tabindex="-1"></a><span class="pp">@show</span> <span class="fu">sum</span>(vgh_liab[<span class="fl">2</span>])</span>
+<span id="cb26-2"><a aria-hidden="true" href="#cb26-2" tabindex="-1"></a>vgh_liab[<span class="fl">2</span>]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>sum(vgh_liab[2]) = 458093.42589595227</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>6-element Vector{Float64}:
+  11361.401670472067
+  30022.260938377476
+  29342.067950043573
+ 256814.9352377915
+ 123982.85851618621
+   6569.901583081439</code></pre>
+</div>
+</div>
+<p>This is the sensitivity relative to a full unit change in rates (e.g. <code>1.0</code>). So if we wanted to estimate the dollar impact of a 50bps change, we would take <code>0.005</code> times the gradient (and for the second-order refinement, add <code>½ × 0.005²</code> times the hessian). Also note these are ‘dollar durations’ but we could divide by the price to get <code>effective</code> or percentage durations:</p>
+<div class="cell" data-execution_count="1" id="36">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb29-1"><a aria-hidden="true" href="#cb29-1" tabindex="-1"></a><span class="fu">-sum</span>(vgh_liab[<span class="fl">2</span>]) <span class="op">/</span> vgh_liab[<span class="fl">1</span>]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>4.476073036853733</code></pre>
+</div>
+</div>
+<p>Additionally, note that this is the dynamic duration of the liabilities, not the static duration which ignores the effect of the interest-sensitive behavior of the liabilities.</p>
+<div class="cell" data-execution_count="1" id="38">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb31-1"><a aria-hidden="true" href="#cb31-1" tabindex="-1"></a><span class="kw">let</span> </span>
+<span id="cb31-2"><a aria-hidden="true" href="#cb31-2" tabindex="-1"></a>    <span class="fu">dynamic</span>(zeros) <span class="op">=</span> <span class="fu">value</span>(<span class="fu">curve</span>(zeros,times),liabilities[<span class="fl">1</span>])</span>
+<span id="cb31-3"><a aria-hidden="true" href="#cb31-3" tabindex="-1"></a>    cfs <span class="op">=</span> liabilities[<span class="fl">1</span>](c)</span>
+<span id="cb31-4"><a aria-hidden="true" href="#cb31-4" tabindex="-1"></a>    <span class="fu">static</span>(zeros) <span class="op">=</span> <span class="kw">let</span></span>
+<span id="cb31-5"><a aria-hidden="true" href="#cb31-5" tabindex="-1"></a>        c <span class="op">=</span> <span class="fu">curve</span>(zeros,times)</span>
+<span id="cb31-6"><a aria-hidden="true" href="#cb31-6" tabindex="-1"></a>        <span class="co"># note that `cfs` are defined outside of the function, so </span></span>
+<span id="cb31-7"><a aria-hidden="true" href="#cb31-7" tabindex="-1"></a>        <span class="co"># will not change as the curve is sensitized</span></span>
+<span id="cb31-8"><a aria-hidden="true" href="#cb31-8" tabindex="-1"></a>        <span class="fu">mapreduce</span>(cf <span class="op">-&gt;</span> <span class="fu">c</span>(cf.time) <span class="op">*</span> cf.amount,<span class="op">+</span>,cfs)</span>
+<span id="cb31-9"><a aria-hidden="true" href="#cb31-9" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb31-10"><a aria-hidden="true" href="#cb31-10" tabindex="-1"></a></span>
+<span id="cb31-11"><a aria-hidden="true" href="#cb31-11" tabindex="-1"></a>    <span class="pp">@show</span> DifferentiationInterface.<span class="fu">gradient</span>(dynamic,<span class="fu">AutoForwardDiff</span>(),zeros) <span class="op">|&gt;</span> sum</span>
+<span id="cb31-12"><a aria-hidden="true" href="#cb31-12" tabindex="-1"></a>    <span class="pp">@show</span> DifferentiationInterface.<span class="fu">gradient</span>(static,<span class="fu">AutoForwardDiff</span>(),zeros) <span class="op">|&gt;</span> sum</span>
+<span id="cb31-13"><a aria-hidden="true" href="#cb31-13" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>DifferentiationInterface.gradient(dynamic, AutoForwardDiff(), zeros) |&gt; sum = 0.9687122313982464
+DifferentiationInterface.gradient(static, AutoForwardDiff(), zeros) |&gt; sum = 0.9739909475447536</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>0.9739909475447536</code></pre>
+</div>
+</div>
+<p>Due to the steepness of the surrender function, a rise in rates causes the policy to exit sooner on average, shortening the liability and partially offsetting the discounting effect. The dynamic sensitivity is therefore smaller in magnitude than the static sensitivity, which ignores the interest-sensitive behavior.</p>
+<p>The third element of <code>vgh_liab</code> is the Hessian matrix, containing all second partial derivatives with respect to the yield curve inputs:</p>
+<div class="cell" data-execution_count="1" id="40">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb34-1"><a aria-hidden="true" href="#cb34-1" tabindex="-1"></a>vgh_liab[<span class="fl">3</span>]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>6×6 Matrix{Float64}:
+     -1.66563e5   1.97408e5  -2.21248e5  …  8650.57       -42216.4
+      1.97408e5  -1.67829e6   2.8781e6         2.49709e6       1.27079e6
+     -2.21248e5   2.8781e6   -9.92224e6       -4.25376e6      -2.7637e6
+      6.56561e5  -3.34274e6   1.27569e7        1.89899e7       8.12233e6
+   8650.57        2.49709e6  -4.25376e6       -3.73045e7      -2.74561e6
+ -42216.4         1.27079e6  -2.7637e6   …    -2.74561e6      -2.15578e7</code></pre>
+</div>
+</div>
+<p>This matrix captures the convexity characteristics of the liability portfolio. The diagonal elements represent “key rate convexities”—how much the duration at each key rate changes as that specific rate moves:</p>
+<div class="cell" data-execution_count="1" id="42">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb36-1"><a aria-hidden="true" href="#cb36-1" tabindex="-1"></a><span class="pp">@show</span> <span class="fu">diag</span>(vgh_liab[<span class="fl">3</span>])</span>
+<span id="cb36-2"><a aria-hidden="true" href="#cb36-2" tabindex="-1"></a><span class="pp">@show</span> <span class="fu">sum</span>(<span class="fu">diag</span>(vgh_liab[<span class="fl">3</span>]))  <span class="co"># Total dollar convexity</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>diag(vgh_liab[3]) = [-166563.37510676673, -1.6782897101469159e6, -9.922238670227138e6, -2.8780943566115417e7, -3.730447366845256e7, -2.155782542620245e7]
+sum(diag(vgh_liab[3])) = -9.941033441625124e7</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>-9.941033441625124e7</code></pre>
+</div>
+</div>
+<p>Like duration, we can convert dollar convexity to percentage convexity by dividing by the portfolio value:</p>
+<div class="cell" data-execution_count="1" id="44">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb39-1"><a aria-hidden="true" href="#cb39-1" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">diag</span>(vgh_liab[<span class="fl">3</span>])) <span class="op">/</span> vgh_liab[<span class="fl">1</span>]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>971.3475293711406</code></pre>
+</div>
+</div>
+<p>The off-diagonal elements show cross-convexities—how the sensitivity to one key rate changes when a different key rate moves. For most portfolios, these cross-terms are smaller than the diagonal terms but can be significant for complex instruments.</p>
+<p>This convexity measurement is also dynamic, capturing how the surrender behavior changes the second-order interest rate sensitivity:</p>
+<div class="cell" data-execution_count="1" id="46">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb41-1"><a aria-hidden="true" href="#cb41-1" tabindex="-1"></a><span class="kw">let</span> </span>
+<span id="cb41-2"><a aria-hidden="true" href="#cb41-2" tabindex="-1"></a>    <span class="fu">dynamic</span>(zeros) <span class="op">=</span> <span class="fu">value</span>(<span class="fu">curve</span>(zeros,times),liabilities[<span class="fl">1</span>])</span>
+<span id="cb41-3"><a aria-hidden="true" href="#cb41-3" tabindex="-1"></a>    cfs <span class="op">=</span> liabilities[<span class="fl">1</span>](c)</span>
+<span id="cb41-4"><a aria-hidden="true" href="#cb41-4" tabindex="-1"></a>    <span class="fu">static</span>(zeros) <span class="op">=</span> <span class="kw">let</span></span>
+<span id="cb41-5"><a aria-hidden="true" href="#cb41-5" tabindex="-1"></a>        c <span class="op">=</span> <span class="fu">curve</span>(zeros,times)</span>
+<span id="cb41-6"><a aria-hidden="true" href="#cb41-6" tabindex="-1"></a>        <span class="fu">mapreduce</span>(cf <span class="op">-&gt;</span> <span class="fu">c</span>(cf.time) <span class="op">*</span> cf.amount,<span class="op">+</span>,cfs)</span>
+<span id="cb41-7"><a aria-hidden="true" href="#cb41-7" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb41-8"><a aria-hidden="true" href="#cb41-8" tabindex="-1"></a></span>
+<span id="cb41-9"><a aria-hidden="true" href="#cb41-9" tabindex="-1"></a>    <span class="pp">@show</span> <span class="fu">hessian</span>(dynamic,<span class="fu">AutoForwardDiff</span>(),zeros) <span class="op">|&gt;</span> diag <span class="op">|&gt;</span> sum</span>
+<span id="cb41-10"><a aria-hidden="true" href="#cb41-10" tabindex="-1"></a>    <span class="pp">@show</span> <span class="fu">hessian</span>(static,<span class="fu">AutoForwardDiff</span>(),zeros) <span class="op">|&gt;</span> diag <span class="op">|&gt;</span> sum</span>
+<span id="cb41-11"><a aria-hidden="true" href="#cb41-11" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(hessian(dynamic, AutoForwardDiff(), zeros) |&gt; diag) |&gt; sum = -3.810430821139908
+(hessian(static, AutoForwardDiff(), zeros) |&gt; diag) |&gt; sum = -0.9675282917862529</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>-0.9675282917862529</code></pre>
+</div>
+</div>
+<p>The dynamic convexity differs from static convexity because the surrender function creates path-dependent behavior. As rates change, not only do the discount factors change, but the timing and magnitude of cashflows shift as well. This interaction between discount rate changes and cashflow timing changes produces the additional convexity captured in the dynamic measurement. Note how the convexity is larger in the dynamic case.</p>
+<p>For ALM purposes, this convexity information helps quantify how well a duration-matched hedge will perform under large rate movements.</p>
+</section>
+</section>
+<section class="level2" id="optimizing-an-asset-portfolio">
+<h2 class="anchored" data-anchor-id="optimizing-an-asset-portfolio">Optimizing an Asset Portfolio</h2>
+<section class="level3" id="define-asset-universe">
+<h3 class="anchored" data-anchor-id="define-asset-universe">Define Asset Universe</h3>
+<p>We will create a set of par bonds and select a portfolio of assets that matches the liabilities, subject to duration and KRD constraints:</p>
+<div class="cell" data-execution_count="1" id="48">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb44-1"><a aria-hidden="true" href="#cb44-1" tabindex="-1"></a>asset_universe <span class="op">=</span> [</span>
+<span id="cb44-2"><a aria-hidden="true" href="#cb44-2" tabindex="-1"></a>    <span class="fu">FixedBond</span>(<span class="fu">par_yield</span>(c,t,<span class="fl">4</span>),t,<span class="fl">4</span>)</span>
+<span id="cb44-3"><a aria-hidden="true" href="#cb44-3" tabindex="-1"></a>    for t <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">20</span></span>
+<span id="cb44-4"><a aria-hidden="true" href="#cb44-4" tabindex="-1"></a>]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>20-element Vector{FixedBond{Float64, Int64, Int64}}:
+ FixedBond{Float64, Int64, Int64}(0.009998004795647176, 1, 4)
+ FixedBond{Float64, Int64, Int64}(0.019932158064569137, 2, 4)
+ FixedBond{Float64, Int64, Int64}(0.01997170973543043, 3, 4)
+ FixedBond{Float64, Int64, Int64}(0.02388292451655035, 4, 4)
+ FixedBond{Float64, Int64, Int64}(0.02952635925170046, 5, 4)
+ FixedBond{Float64, Int64, Int64}(0.03446708593197626, 6, 4)
+ FixedBond{Float64, Int64, Int64}(0.038602669873830896, 7, 4)
+ FixedBond{Float64, Int64, Int64}(0.04207416430705521, 8, 4)
+ FixedBond{Float64, Int64, Int64}(0.04493178862970366, 9, 4)
+ FixedBond{Float64, Int64, Int64}(0.04717539935714873, 10, 4)
+ FixedBond{Float64, Int64, Int64}(0.04881213298628277, 11, 4)
+ FixedBond{Float64, Int64, Int64}(0.04996932107971216, 12, 4)
+ FixedBond{Float64, Int64, Int64}(0.050768208246499, 13, 4)
+ FixedBond{Float64, Int64, Int64}(0.051299382922034086, 14, 4)
+ FixedBond{Float64, Int64, Int64}(0.051633982591327676, 15, 4)
+ FixedBond{Float64, Int64, Int64}(0.051830458100536235, 16, 4)
+ FixedBond{Float64, Int64, Int64}(0.051938805267308895, 17, 4)
+ FixedBond{Float64, Int64, Int64}(0.05200329735010632, 18, 4)
+ FixedBond{Float64, Int64, Int64}(0.0520643078824987, 19, 4)
+ FixedBond{Float64, Int64, Int64}(0.052159576852118396, 20, 4)</code></pre>
+</div>
+</div>
+<p>And we capture the measures for each of the available assets for the portfolio selection:</p>
+<div class="cell" data-execution_count="1" id="50">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb46-1"><a aria-hidden="true" href="#cb46-1" tabindex="-1"></a>vgh_assets<span class="op">=</span> [<span class="fu">value_gradient_and_hessian</span>(<span class="fu">x-&gt;value</span>(<span class="fu">curve</span>(x,times),a),<span class="fu">AutoForwardDiff</span>(), zeros) for a <span class="kw">in</span> asset_universe]</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>20-element Vector{Tuple{Float64, Vector{Float64}, Matrix{Float64}}}:
+ (0.9999999999999999, [-0.9976397847116376, 0.001889581158300676, -0.0005911493114439049, 7.570359994056739e-5, -6.627009344962502e-6, 4.849306454692366e-7], [0.9976397847116376 0.0 … 0.0 0.0; 0.0 -0.003779162316601352 … 0.0 0.0; … ; 0.0 0.0 … 6.627009344962502e-5 0.0; 0.0 0.0 … 0.0 -9.698612909384728e-6])
+ (1.0, [-0.023388491193219983, -1.9440744792877025, 0.002357046582052256, -0.00030184744874882244, 2.6423391558419248e-5, -1.9335286336438875e-6], [0.023388491193219983 0.0 … 0.0 0.0; 0.0 3.888148958575405 … 0.0 0.0; … ; 0.0 0.0 … -0.00026423391558419245 0.0; 0.0 0.0 … 0.0 3.867057267287775e-5])
+ (0.9999999999999999, [-0.021831553704588873, -0.04038472750022178, -2.8579627416823383, 0.0013610088406224487, -0.00011914120745198929, 8.718144131725877e-6], [0.021831553704588873 0.0 … 0.0 0.0; 0.0 0.08076945500044357 … 0.0 0.0; … ; 0.0 0.0 … 0.0011914120745198928 0.0; 0.0 0.0 … 0.0 -0.0001743628826345176])
+ (1.0, [-0.12086175598272814, 0.6873410858480586, -2.580077722810009, -1.9182858491821426, 0.12039440671851541, -0.00880984684370108], [0.12086175598272814 0.0 … 0.0 0.0; 0.0 -1.3746821716961173 … 0.0 0.0; … ; 0.0 0.0 … -1.2039440671851547 0.0; 0.0 0.0 … 0.0 0.1761969368740217])
+ (0.9999999999999999, [-0.03587182758225417, -0.03178847835869419, -0.1623244800675958, -4.434521498439157, 0.004426971666740553, -0.00032394314178212753], [0.03587182758225417 0.0 … 0.0 0.0; 0.0 0.06357695671738837 … 0.0 0.0; … ; 0.0 0.0 … -0.04426971666740108 0.0; 0.0 0.0 … 0.0 0.006478862835641435])
+ (1.0, [0.030718124690857655, -0.6006841432615017, 1.4677638724025694, -5.637585375627018, -0.7347382844153851, 0.05016595986898516], [-0.030718124690857655 0.0 … 0.0 0.0; 0.0 1.2013682865230033 … 0.0 0.0; … ; 0.0 0.0 … 7.347382844153855 0.0; 0.0 0.0 … 0.0 -1.003319197379703])
+ (1.0000000000000002, [0.04918723421089006, -0.7875296020508475, 1.9813722618339165, -5.475677497528941, -2.004491225500428, 0.11757953091355329], [-0.04918723421089006 0.0 … 0.0 0.0; 0.0 1.575059204101695 … 0.0 0.0; … ; 0.0 0.0 … 20.044912255004277 0.0; 0.0 0.0 … 0.0 -2.3515906182710657])
+ (1.0, [0.033435294105167324, -0.7017190688236229, 1.6989628644341668, -4.366584268206587, -3.585974828657458, 0.16298608630113406], [-0.033435294105167324 0.0 … 0.0 0.0; 0.0 1.4034381376472458 … 0.0 0.0; … ; 0.0 0.0 … 35.859748286574586 0.0; 0.0 0.0 … 0.0 -3.259721726022681])
+ (1.0, [-0.002431911053734727, -0.453291445963555, 0.943680562936937, -2.736926924650531, -5.249469475354395, 0.14536286030892792], [0.002431911053734727 0.0 … 0.0 0.0; 0.0 0.90658289192711 … 0.0 0.0; … ; 0.0 0.0 … 52.49469475354395 0.0; 0.0 0.0 … 0.0 -2.907257206178559])
+ (1.0, [-0.043736737346666915, -0.1561960575179688, 0.05060552918717243, -1.0331954789936535, -6.749501521945598, 0.021211022722198228], [0.043736737346666915 0.0 … 0.0 0.0; 0.0 0.3123921150359376 … 0.0 0.0; … ; 0.0 0.0 … 67.49501521945596 0.0; 0.0 0.0 … 0.0 -0.42422045444396633])
+ (1.0, [-0.07783333114293098, 0.09131520428519538, -0.691404940606247, 0.358435555117127, -7.871988981058315, -0.24640615516201977], [0.07783333114293098 0.0 … 0.0 0.0; 0.0 -0.18263040857039076 … 0.0 0.0; … ; 0.0 0.0 … 78.71988981058314 0.0; 0.0 0.0 … 0.0 4.928123103240393])
+ (0.9999999999999998, [-0.10282370981723697, 0.27316914850365254, -1.236189221863321, 1.3810544521498946, -8.590793469976155, -0.6595197816774591], [0.10282370981723697 0.0 … 0.0 0.0; 0.0 -0.5463382970073051 … 0.0 0.0; … ; 0.0 0.0 … 85.90793469976155 0.0; 0.0 0.0 … 0.0 13.190395633549183])
+ (1.0, [-0.11949556676658321, 0.39420696816817774, -1.5990337099647314, 2.061593933011007, -8.929700855238488, -1.2105657614617258], [0.11949556676658321 0.0 … 0.0 0.0; 0.0 -0.7884139363363555 … 0.0 0.0; … ; 0.0 0.0 … 89.29700855238488 0.0; 0.0 0.0 … 0.0 24.21131522923451])
+ (1.0, [-0.12861217374499395, 0.45940241183877495, -1.795349002854901, 2.4278333854267613, -8.91526236179936, -1.8910239053244644], [0.12861217374499395 0.0 … 0.0 0.0; 0.0 -0.9188048236775499 … 0.0 0.0; … ; 0.0 0.0 … 89.15262361799358 0.0; 0.0 0.0 … 0.0 37.82047810648928])
+ (1.0000000000000002, [-0.13095883074250508, 0.47410464862949026, -1.8414811453964168, 2.509733511219679, -8.577552928649126, -2.6913836723507663], [0.13095883074250508 0.0 … 0.0 0.0; 0.0 -0.9482092972589805 … 0.0 0.0; … ; 0.0 0.0 … 85.77552928649126 0.0; 0.0 0.0 … 0.0 53.82767344701532])
+ (1.0000000000000002, [-0.12736808399407992, 0.4441629661639336, -1.755136918280806, 2.3401183445834253, -7.95046134051263, -3.601221533618457], [0.12736808399407992 0.0 … 0.0 0.0; 0.0 -0.8883259323278672 … 0.0 0.0; … ; 0.0 0.0 … 79.50461340512629 0.0; 0.0 0.0 … 0.0 72.02443067236912])
+ (1.0, [-0.11873204577234525, 0.3759779476315208, -1.5555709896240153, 1.9549504787382388, -7.071672780590235, -4.609356718883685], [0.11873204577234525 0.0 … 0.0 0.0; 0.0 -0.7519558952630416 … 0.0 0.0; … ; 0.0 0.0 … 70.71672780590235 0.0; 0.0 0.0 … 0.0 92.18713437767369])
+ (1.0000000000000002, [-0.10600658486565401, 0.2765052903118995, -1.263620816446502, 1.3933438321898368, -5.982443557400675, -5.704063303455876], [0.10600658486565401 0.0 … 0.0 0.0; 0.0 -0.553010580623799 … 0.0 0.0; … ; 0.0 0.0 … 59.824435574006756 0.0; 0.0 0.0 … 0.0 114.0812660691175])
+ (0.9999999999999998, [-0.09021040840946391, 0.15322952181447289, -0.901645146872998, 0.6974094494321246, -4.727239626091724, -6.873321888975546], [0.09021040840946391 0.0 … 0.0 0.0; 0.0 -0.30645904362894577 … 0.0 0.0; … ; 0.0 0.0 … 47.27239626091725 0.0; 0.0 0.0 … 0.0 137.46643777951095])
+ (1.0, [-0.07242116850655933, 0.014120467762457808, -0.49340697871628564, -0.08799425539267751, -3.353297361284719, -8.105097006013095], [0.07242116850655933 0.0 … 0.0 0.0; 0.0 -0.028240935524915616 … 0.0 0.0; … ; 0.0 0.0 … 33.53297361284719 0.0; 0.0 0.0 … 0.0 162.1019401202619])</code></pre>
+</div>
+</div>
+</section>
+<section class="level3" id="optimization-routine">
+<h3 class="anchored" data-anchor-id="optimization-routine">Optimization Routine</h3>
+<p>This optimization function uses functionality from <a href="https://jump.dev">JuMP</a>, a robust optimization library in Julia.</p>
+<p>With derivatives available, we can optimize the asset portfolio to match liability characteristics.The optimization maximizes asset yield while constraining the difference between asset and liability key rate durations. This ensures that small yield curve movements don’t create large changes in surplus.</p>
+<div class="cell" data-execution_count="1" id="52">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb48-1"><a aria-hidden="true" href="#cb48-1" tabindex="-1"></a><span class="kw">function</span> <span class="fu">optimize_portfolio</span>(assets, vgh_assets, liabs, vgh_liabs, constraints)</span>
+<span id="cb48-2"><a aria-hidden="true" href="#cb48-2" tabindex="-1"></a>    n <span class="op">=</span> <span class="fu">length</span>(assets)</span>
+<span id="cb48-3"><a aria-hidden="true" href="#cb48-3" tabindex="-1"></a></span>
+<span id="cb48-4"><a aria-hidden="true" href="#cb48-4" tabindex="-1"></a>    <span class="co"># Create model</span></span>
+<span id="cb48-5"><a aria-hidden="true" href="#cb48-5" tabindex="-1"></a>    model <span class="op">=</span> <span class="fu">Model</span>(HiGHS.Optimizer)</span>
+<span id="cb48-6"><a aria-hidden="true" href="#cb48-6" tabindex="-1"></a>    <span class="fu">set_silent</span>(model)  <span class="co"># Suppress solver output</span></span>
+<span id="cb48-7"><a aria-hidden="true" href="#cb48-7" tabindex="-1"></a></span>
+<span id="cb48-8"><a aria-hidden="true" href="#cb48-8" tabindex="-1"></a>    <span class="co"># Decision variables: weight vector w</span></span>
+<span id="cb48-9"><a aria-hidden="true" href="#cb48-9" tabindex="-1"></a>    <span class="pp">@variable</span>(model, w[<span class="fl">1</span><span class="op">:</span>n])</span>
+<span id="cb48-10"><a aria-hidden="true" href="#cb48-10" tabindex="-1"></a></span>
+<span id="cb48-11"><a aria-hidden="true" href="#cb48-11" tabindex="-1"></a>    <span class="pp">@constraint</span>(model, w <span class="op">.&gt;=</span> <span class="fl">0</span>)  <span class="co"># Long-only constraint</span></span>
+<span id="cb48-12"><a aria-hidden="true" href="#cb48-12" tabindex="-1"></a>    <span class="co"># Budget/asset value constraint</span></span>
+<span id="cb48-13"><a aria-hidden="true" href="#cb48-13" tabindex="-1"></a>    budget_sum <span class="op">=</span> <span class="fu">sum</span>(w <span class="op">.*</span> [a[<span class="fl">1</span>] for a <span class="kw">in</span> vgh_assets]) <span class="op">+</span> vgh_liabs[<span class="fl">1</span>]</span>
+<span id="cb48-14"><a aria-hidden="true" href="#cb48-14" tabindex="-1"></a>    <span class="pp">@constraint</span>(model, budget_sum <span class="op">&lt;=</span> <span class="fl">1e2</span>)</span>
+<span id="cb48-15"><a aria-hidden="true" href="#cb48-15" tabindex="-1"></a>    <span class="pp">@constraint</span>(model, budget_sum <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">1e2</span>)</span>
+<span id="cb48-16"><a aria-hidden="true" href="#cb48-16" tabindex="-1"></a></span>
+<span id="cb48-17"><a aria-hidden="true" href="#cb48-17" tabindex="-1"></a>    <span class="co"># Objective: Maximize total yield</span></span>
+<span id="cb48-18"><a aria-hidden="true" href="#cb48-18" tabindex="-1"></a>    <span class="pp">@objective</span>(model, Max, <span class="fu">sum</span>(w[i] <span class="op">*</span> assets[i].coupon <span class="cf">for</span> i <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>n))</span>
+<span id="cb48-19"><a aria-hidden="true" href="#cb48-19" tabindex="-1"></a></span>
+<span id="cb48-20"><a aria-hidden="true" href="#cb48-20" tabindex="-1"></a>    <span class="co"># Gradient component (krd) constraints</span></span>
+<span id="cb48-21"><a aria-hidden="true" href="#cb48-21" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fu">length</span>(vgh_liabs[<span class="fl">2</span>])</span>
+<span id="cb48-22"><a aria-hidden="true" href="#cb48-22" tabindex="-1"></a>        gradient_sum <span class="op">=</span> <span class="fu">sum</span>(w[i] <span class="op">*</span> vgh_assets[i][<span class="fl">2</span>][j] <span class="cf">for</span> i <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>n) <span class="op">+</span> vgh_liabs[<span class="fl">2</span>][j]</span>
+<span id="cb48-23"><a aria-hidden="true" href="#cb48-23" tabindex="-1"></a></span>
+<span id="cb48-24"><a aria-hidden="true" href="#cb48-24" tabindex="-1"></a>        <span class="pp">@constraint</span>(model, gradient_sum <span class="op">&gt;=</span> constraints[<span class="op">:</span>krd][<span class="op">:</span>lower])</span>
+<span id="cb48-25"><a aria-hidden="true" href="#cb48-25" tabindex="-1"></a>        <span class="pp">@constraint</span>(model, gradient_sum <span class="op">&lt;=</span> constraints[<span class="op">:</span>krd][<span class="op">:</span>upper])</span>
+<span id="cb48-26"><a aria-hidden="true" href="#cb48-26" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb48-27"><a aria-hidden="true" href="#cb48-27" tabindex="-1"></a></span>
+<span id="cb48-28"><a aria-hidden="true" href="#cb48-28" tabindex="-1"></a>    <span class="co"># total duration constraint </span></span>
+<span id="cb48-29"><a aria-hidden="true" href="#cb48-29" tabindex="-1"></a>    duration_gap <span class="op">=</span> <span class="fu">sum</span>(w[i] <span class="op">*</span> <span class="fu">sum</span>(vgh_assets[i][<span class="fl">2</span>]) <span class="cf">for</span> i <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>n) <span class="op">+</span> <span class="fu">sum</span>(vgh_liabs[<span class="fl">2</span>])</span>
+<span id="cb48-30"><a aria-hidden="true" href="#cb48-30" tabindex="-1"></a>    <span class="pp">@constraint</span>(model, duration_gap <span class="op">&lt;=</span> constraints[<span class="op">:</span>duration][<span class="op">:</span>upper])</span>
+<span id="cb48-31"><a aria-hidden="true" href="#cb48-31" tabindex="-1"></a>    <span class="pp">@constraint</span>(model, duration_gap <span class="op">&gt;=</span> constraints[<span class="op">:</span>duration][<span class="op">:</span>lower])</span>
+<span id="cb48-32"><a aria-hidden="true" href="#cb48-32" tabindex="-1"></a></span>
+<span id="cb48-33"><a aria-hidden="true" href="#cb48-33" tabindex="-1"></a>    <span class="co"># Solve</span></span>
+<span id="cb48-34"><a aria-hidden="true" href="#cb48-34" tabindex="-1"></a>    <span class="fu">optimize!</span>(model)</span>
+<span id="cb48-35"><a aria-hidden="true" href="#cb48-35" tabindex="-1"></a></span>
+<span id="cb48-36"><a aria-hidden="true" href="#cb48-36" tabindex="-1"></a>    <span class="co"># Return results</span></span>
+<span id="cb48-37"><a aria-hidden="true" href="#cb48-37" tabindex="-1"></a>    <span class="cf">if</span> <span class="fu">termination_status</span>(model) <span class="op">==</span> MOI.OPTIMAL</span>
+<span id="cb48-38"><a aria-hidden="true" href="#cb48-38" tabindex="-1"></a>        <span class="cf">return</span> (</span>
+<span id="cb48-39"><a aria-hidden="true" href="#cb48-39" tabindex="-1"></a>            status<span class="op">=:</span>optimal,</span>
+<span id="cb48-40"><a aria-hidden="true" href="#cb48-40" tabindex="-1"></a>            weights<span class="op">=</span>JuMP.<span class="fu">value</span>.(w),</span>
+<span id="cb48-41"><a aria-hidden="true" href="#cb48-41" tabindex="-1"></a>            objective_value<span class="op">=</span><span class="fu">objective_value</span>(model),</span>
+<span id="cb48-42"><a aria-hidden="true" href="#cb48-42" tabindex="-1"></a>        )</span>
+<span id="cb48-43"><a aria-hidden="true" href="#cb48-43" tabindex="-1"></a>    <span class="cf">else</span></span>
+<span id="cb48-44"><a aria-hidden="true" href="#cb48-44" tabindex="-1"></a>        <span class="cf">return</span> (status<span class="op">=</span><span class="fu">termination_status</span>(model), weights<span class="op">=</span><span class="cn">nothing</span>)</span>
+<span id="cb48-45"><a aria-hidden="true" href="#cb48-45" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb48-46"><a aria-hidden="true" href="#cb48-46" tabindex="-1"></a><span class="cf">end</span></span>
+<span id="cb48-47"><a aria-hidden="true" href="#cb48-47" tabindex="-1"></a></span>
+<span id="cb48-48"><a aria-hidden="true" href="#cb48-48" tabindex="-1"></a></span>
+<span id="cb48-49"><a aria-hidden="true" href="#cb48-49" tabindex="-1"></a><span class="co"># Define gradient constraints</span></span>
+<span id="cb48-50"><a aria-hidden="true" href="#cb48-50" tabindex="-1"></a>constraints <span class="op">=</span> <span class="fu">Dict</span>(</span>
+<span id="cb48-51"><a aria-hidden="true" href="#cb48-51" tabindex="-1"></a>    <span class="op">:</span>krd <span class="op">=&gt;</span> <span class="fu">Dict</span>(<span class="op">:</span>lower <span class="op">=&gt;</span> <span class="op">-</span><span class="fl">0.35e6</span>, <span class="op">:</span>upper <span class="op">=&gt;</span> <span class="fl">0.35e6</span>),</span>
+<span id="cb48-52"><a aria-hidden="true" href="#cb48-52" tabindex="-1"></a>    <span class="op">:</span>duration <span class="op">=&gt;</span> <span class="fu">Dict</span>(<span class="op">:</span>lower <span class="op">=&gt;</span> <span class="op">-</span><span class="fl">0.05e6</span>, <span class="op">:</span>upper <span class="op">=&gt;</span> <span class="fl">0.05e6</span>)</span>
+<span id="cb48-53"><a aria-hidden="true" href="#cb48-53" tabindex="-1"></a>)</span>
+<span id="cb48-54"><a aria-hidden="true" href="#cb48-54" tabindex="-1"></a></span>
+<span id="cb48-55"><a aria-hidden="true" href="#cb48-55" tabindex="-1"></a><span class="co"># Optimize</span></span>
+<span id="cb48-56"><a aria-hidden="true" href="#cb48-56" tabindex="-1"></a>result <span class="op">=</span> <span class="fu">optimize_portfolio</span>(asset_universe, vgh_assets, liabilities, vgh_liab, constraints)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>(status = :optimal, weights = [-0.0, 45506.60314564737, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, 56936.10264227019, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0, -0.0], objective_value = 3465.2857362022587)</code></pre>
+</div>
+</div>
+</section>
+<section class="level3" id="results">
+<h3 class="anchored" data-anchor-id="results">Results</h3>
+<p>The optimization produces asset weights that hedge the liability portfolio. We can visualize both the resulting cashflow patterns and the key rate duration matching:</p>
+<div class="cell" data-execution_count="1" id="54">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb50-1"><a aria-hidden="true" href="#cb50-1" tabindex="-1"></a></span>
+<span id="cb50-2"><a aria-hidden="true" href="#cb50-2" tabindex="-1"></a><span class="kw">let</span></span>
+<span id="cb50-3"><a aria-hidden="true" href="#cb50-3" tabindex="-1"></a>    d <span class="op">=</span> <span class="fu">consolidate</span>([<span class="fu">p</span>(c) for p <span class="kw">in</span> liabilities])</span>
+<span id="cb50-4"><a aria-hidden="true" href="#cb50-4" tabindex="-1"></a>    ks <span class="op">=</span> <span class="fu">collect</span>(<span class="fu">keys</span>(d)) <span class="op">|&gt;</span> sort!</span>
+<span id="cb50-5"><a aria-hidden="true" href="#cb50-5" tabindex="-1"></a>    vs <span class="op">=</span> <span class="fu">-cumsum</span>([d[k] for k <span class="kw">in</span> ks])</span>
+<span id="cb50-6"><a aria-hidden="true" href="#cb50-6" tabindex="-1"></a></span>
+<span id="cb50-7"><a aria-hidden="true" href="#cb50-7" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size <span class="op">=</span> (<span class="fl">900</span>, <span class="fl">600</span>))</span>
+<span id="cb50-8"><a aria-hidden="true" href="#cb50-8" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>], </span>
+<span id="cb50-9"><a aria-hidden="true" href="#cb50-9" tabindex="-1"></a>        xlabel <span class="op">=</span> <span class="st">"Time (Years)"</span>,</span>
+<span id="cb50-10"><a aria-hidden="true" href="#cb50-10" tabindex="-1"></a>        ylabel <span class="op">=</span> <span class="st">"Cashflow Amount (cumulative)"</span>,</span>
+<span id="cb50-11"><a aria-hidden="true" href="#cb50-11" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">"Cumulative Asset vs Liability Cashflows"</span>,</span>
+<span id="cb50-12"><a aria-hidden="true" href="#cb50-12" tabindex="-1"></a>    )</span>
+<span id="cb50-13"><a aria-hidden="true" href="#cb50-13" tabindex="-1"></a></span>
+<span id="cb50-14"><a aria-hidden="true" href="#cb50-14" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, ks, vs, label <span class="op">=</span> <span class="st">"Liabilities"</span>)</span>
+<span id="cb50-15"><a aria-hidden="true" href="#cb50-15" tabindex="-1"></a></span>
+<span id="cb50-16"><a aria-hidden="true" href="#cb50-16" tabindex="-1"></a></span>
+<span id="cb50-17"><a aria-hidden="true" href="#cb50-17" tabindex="-1"></a>    asset_cfs <span class="op">=</span> <span class="fu">map</span>(<span class="fl">1</span><span class="op">:</span><span class="fu">length</span>(asset_universe)) <span class="cf">do</span> i</span>
+<span id="cb50-18"><a aria-hidden="true" href="#cb50-18" tabindex="-1"></a>        cfs <span class="op">=</span></span>
+<span id="cb50-19"><a aria-hidden="true" href="#cb50-19" tabindex="-1"></a>            result.weights[i] <span class="op">*</span> asset_universe[i](c)</span>
+<span id="cb50-20"><a aria-hidden="true" href="#cb50-20" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb50-21"><a aria-hidden="true" href="#cb50-21" tabindex="-1"></a></span>
+<span id="cb50-22"><a aria-hidden="true" href="#cb50-22" tabindex="-1"></a>    d <span class="op">=</span> <span class="fu">consolidate</span>(asset_cfs)</span>
+<span id="cb50-23"><a aria-hidden="true" href="#cb50-23" tabindex="-1"></a>    ks2 <span class="op">=</span> <span class="fu">collect</span>(<span class="fu">keys</span>(d)) <span class="op">|&gt;</span> sort!</span>
+<span id="cb50-24"><a aria-hidden="true" href="#cb50-24" tabindex="-1"></a>    vs2 <span class="op">=</span> <span class="fu">cumsum</span>([d[k] for k <span class="kw">in</span> ks2])</span>
+<span id="cb50-25"><a aria-hidden="true" href="#cb50-25" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, ks2, vs2, label <span class="op">=</span> <span class="st">"Assets"</span>)</span>
+<span id="cb50-26"><a aria-hidden="true" href="#cb50-26" tabindex="-1"></a></span>
+<span id="cb50-27"><a aria-hidden="true" href="#cb50-27" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax, position <span class="op">=</span> <span class="op">:</span>rb)</span>
+<span id="cb50-28"><a aria-hidden="true" href="#cb50-28" tabindex="-1"></a></span>
+<span id="cb50-29"><a aria-hidden="true" href="#cb50-29" tabindex="-1"></a>    f</span>
+<span id="cb50-30"><a aria-hidden="true" href="#cb50-30" tabindex="-1"></a><span class="kw">end</span>    </span>
+<span id="cb50-31"><a aria-hidden="true" href="#cb50-31" tabindex="-1"></a></span>
+<span id="cb50-32"><a aria-hidden="true" href="#cb50-32" tabindex="-1"></a></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+<figure class="figure">
+<p><img alt="Comparison of cumulative asset and liability cashflows over time." class="img-fluid figure-img" decoding="async" height="600" loading="lazy" src="index_files/figure-html/cell-28-output-1.svg" width="900"/></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell" data-execution_count="1" id="56">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb51-1"><a aria-hidden="true" href="#cb51-1" tabindex="-1"></a><span class="kw">let</span></span>
+<span id="cb51-2"><a aria-hidden="true" href="#cb51-2" tabindex="-1"></a>    asset_krds <span class="op">=</span> <span class="fu">sum</span>(<span class="fu">getindex</span>.(vgh_assets,<span class="fl">2</span>) <span class="op">.*</span> result.weights)</span>
+<span id="cb51-3"><a aria-hidden="true" href="#cb51-3" tabindex="-1"></a>    liab_krds <span class="op">=</span> <span class="op">-</span>vgh_liab[<span class="fl">2</span>]</span>
+<span id="cb51-4"><a aria-hidden="true" href="#cb51-4" tabindex="-1"></a></span>
+<span id="cb51-5"><a aria-hidden="true" href="#cb51-5" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size <span class="op">=</span> (<span class="fl">800</span>, <span class="fl">500</span>))</span>
+<span id="cb51-6"><a aria-hidden="true" href="#cb51-6" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>], </span>
+<span id="cb51-7"><a aria-hidden="true" href="#cb51-7" tabindex="-1"></a>        xlabel <span class="op">=</span> <span class="st">"Tenor (Years)"</span>,</span>
+<span id="cb51-8"><a aria-hidden="true" href="#cb51-8" tabindex="-1"></a>        ylabel <span class="op">=</span> <span class="st">"Key Rate Dollar Duration"</span>,</span>
+<span id="cb51-9"><a aria-hidden="true" href="#cb51-9" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">"Asset vs Liability Key Rate Dollar Duration Profile"</span>,</span>
+<span id="cb51-10"><a aria-hidden="true" href="#cb51-10" tabindex="-1"></a>    )</span>
+<span id="cb51-11"><a aria-hidden="true" href="#cb51-11" tabindex="-1"></a>    </span>
+<span id="cb51-12"><a aria-hidden="true" href="#cb51-12" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, times, asset_krds, label <span class="op">=</span> <span class="st">"Optimized Assets"</span>)</span>
+<span id="cb51-13"><a aria-hidden="true" href="#cb51-13" tabindex="-1"></a>    </span>
+<span id="cb51-14"><a aria-hidden="true" href="#cb51-14" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, times, liab_krds, label <span class="op">=</span> <span class="st">"Liabilities"</span>)</span>
+<span id="cb51-15"><a aria-hidden="true" href="#cb51-15" tabindex="-1"></a>    </span>
+<span id="cb51-16"><a aria-hidden="true" href="#cb51-16" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax, position <span class="op">=</span> <span class="op">:</span>rt)</span>
+<span id="cb51-17"><a aria-hidden="true" href="#cb51-17" tabindex="-1"></a>    </span>
+<span id="cb51-18"><a aria-hidden="true" href="#cb51-18" tabindex="-1"></a>    </span>
+<span id="cb51-19"><a aria-hidden="true" href="#cb51-19" tabindex="-1"></a>    f</span>
+<span id="cb51-20"><a aria-hidden="true" href="#cb51-20" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+<figure class="figure">
+<p><img alt="Key-rate dollar duration by tenor for optimized assets and liabilities." class="img-fluid figure-img" decoding="async" height="500" loading="lazy" src="index_files/figure-html/cell-29-output-1.svg" width="800"/></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The first plot shows the distribution of asset cashflows over time. The second compares the key rate duration profiles of the optimized asset portfolio and the liability portfolio, demonstrating how well the hedge performs across different points on the yield curve.</p>
+</section>
+</section>
+<section class="level2" id="computational-benefits">
+<h2 class="anchored" data-anchor-id="computational-benefits">Computational Benefits</h2>
+<p>Autodiff provides several advantages over traditional finite difference approaches:</p>
+<ul>
+<li>Exact derivatives rather than approximations</li>
+<li>Single function evaluation computes value and all derivatives</li>
+<li>No tuning of step sizes or dealing with numerical artifacts</li>
+<li>Scales efficiently to high-dimensional parameter spaces</li>
+</ul>
+<p>For ALM applications, this means more accurate risk measurement and the ability to optimize portfolios with complex constraints that would be computationally expensive using traditional methods.</p>
+<p>Here, we value 100,000 interest-sensitive policies with a monthly timestep for up to 20 years <em>and</em> compute 1st and 2nd order partial sensitives extremely quickly:</p>
+<div class="cell" data-execution_count="1" id="58">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb52-1"><a aria-hidden="true" href="#cb52-1" tabindex="-1"></a><span class="pp">@btime</span> <span class="fu">value_gradient_and_hessian</span>(z <span class="op">-&gt;</span> <span class="fu">annuities</span>(z, liabilities), <span class="fu">AutoForwardDiff</span>(), zeros)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  5.341 s (165702693 allocations: 42.52 GiB)</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>(-102342.70578791756, [11361.401670472067, 30022.260938377476, 29342.067950043573, 256814.9352377915, 123982.85851618621, 6569.901583081439], [-166563.37510676673 197408.151177275 … 8650.57215904071 -42216.368452116374; 197408.1511772747 -1.6782897101469159e6 … 2.497091583151462e6 1.2707944285740166e6; … ; 8650.572159040628 2.4970915831514634e6 … -3.730447366845256e7 -2.7456109908992173e6; -42216.3684521164 1.2707944285740163e6 … -2.745610990899224e6 -2.155782542620245e7])</code></pre>
+</div>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout" class="callout-header d-flex align-content-center collapsed" data-bs-target=".callout-3-contents" data-bs-toggle="collapse">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Benchmark System Details
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div class="callout-3-contents callout-collapse collapse" id="callout-3">
+<div class="callout-body-container callout-body">
+<div class="cell" data-execution_count="1" id="60">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb55-1"><a aria-hidden="true" href="#cb55-1" tabindex="-1"></a><span class="fu">versioninfo</span>()</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Julia Version 1.13.1
+Commit 96ca370cf0e (2026-09-25 19:34 UTC)
+Build Info:
+  Official https://julialang.org release
+Platform Info:
+  OS: macOS (arm64-apple-darwin27.0.0)
+  CPU: 14 × Apple M4 Max
+  WORD_SIZE: 64
+  LLVM: libLLVM-20.1.8 (ORCJIT, apple-m4)
+  GC: Built with stock GC
+Threads: 14 default, 1 interactive, 14 GC (on 14 virtual cores)
+Environment:
+  JULIA_LOAD_PATH = @:@stdlib
+  JULIA_PKG_PRECOMPILE_AUTO = 0
+  JULIA_PROJECT = @.
+  JULIA_NUM_THREADS = auto</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>However, there’s still some performance left on the table! the <code>(d::DeferredAnnuity)(curve)</code> function defined above is not type stable. In the appendix to this post, we’ll cover a way to improve the performance even more.</p>
+</section>
+<section class="level2" id="conclusion">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>The Julia ecosystem supports this workflow through packages like <code>DifferentiationInterface</code> for autodiff, <code>JuMP</code> for optimization, and <code>FinanceCore</code> for financial mathematics. This combination enables sophisticated ALM implementations that are both mathematically precise and computationally efficient.</p>
+</section>
+<section class="level2" id="appendix-even-more-performance-advanced">
+<h2 class="anchored" data-anchor-id="appendix-even-more-performance-advanced">Appendix: Even more performance (Advanced)</h2>
+<p>Julia is fastest when all functions are type stable (i.e. the return type can be inferred at compile time). Looking back at the function defined above, the issue is that the <code>av</code> function is defined outside of the scope used within the <code>map</code> block. This means that the compiler can’t be sure that <code>av</code> won’t be modified while being used within the <code>map</code>. Therefore, <code>av</code> get’s ‘boxed’ and held as an <code>Any</code> type. This type uncertainty propagates to the value returned from the <code>(d::DeferredAnnuity)(curve)</code> function:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb57-1"><a aria-hidden="true" href="#cb57-1" tabindex="-1"></a><span class="kw">function</span> (d<span class="op">::</span><span class="dt">DeferredAnnuity</span>)(curve)</span>
+<span id="cb57-2"><a aria-hidden="true" href="#cb57-2" tabindex="-1"></a>    av <span class="op">=</span> <span class="fl">1</span>. </span>
+<span id="cb57-3"><a aria-hidden="true" href="#cb57-3" tabindex="-1"></a>    <span class="fu">map</span>(<span class="fl">1</span><span class="op">//</span><span class="fl">12</span><span class="op">:</span><span class="fl">1</span><span class="op">//</span><span class="fl">12</span><span class="op">:</span>d.tenor) <span class="cf">do</span> t</span>
+<span id="cb57-4"><a aria-hidden="true" href="#cb57-4" tabindex="-1"></a>        mkt_rate <span class="op">=</span> <span class="fu">-log</span>(<span class="fu">curve</span>(d.tenor) <span class="op">/</span> <span class="fu">curve</span>(t)) <span class="op">/</span> (d.tenor <span class="op">-</span> t)</span>
+<span id="cb57-5"><a aria-hidden="true" href="#cb57-5" tabindex="-1"></a>        av <span class="op">*=</span> <span class="fu">exp</span>(d.rate <span class="op">/</span> <span class="fl">12</span>)</span>
+<span id="cb57-6"><a aria-hidden="true" href="#cb57-6" tabindex="-1"></a>        rate_diff <span class="op">=</span> mkt_rate <span class="op">-</span> d.rate</span>
+<span id="cb57-7"><a aria-hidden="true" href="#cb57-7" tabindex="-1"></a>        sr <span class="op">=</span> t <span class="op">==</span> d.tenor ? <span class="fl">1.0</span> <span class="op">:</span> <span class="fu">surrender_rate</span>(rate_diff) <span class="op">/</span> <span class="fl">12</span></span>
+<span id="cb57-8"><a aria-hidden="true" href="#cb57-8" tabindex="-1"></a>        av_surr <span class="op">=</span> av <span class="op">*</span> sr</span>
+<span id="cb57-9"><a aria-hidden="true" href="#cb57-9" tabindex="-1"></a>        av <span class="op">-=</span> av_surr</span>
+<span id="cb57-10"><a aria-hidden="true" href="#cb57-10" tabindex="-1"></a>        <span class="fu">Cashflow</span>(<span class="op">-</span>av_surr, t)</span>
+<span id="cb57-11"><a aria-hidden="true" href="#cb57-11" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb57-12"><a aria-hidden="true" href="#cb57-12" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>An alterative would be to write a <code>for</code> loop and initialize an array to hold the cashflows. The challenge with that is to concretely define the output type of the resulting array. Particularly when combine with AD, the types within the program are no longer basic floats and integers, as we have dual numbers and more complex types running through our functions.</p>
+<p>To maintain most of the simplicity, an alternative approach<a class="footnote-ref" href="#fn1" id="fnref1" role="doc-noteref"><sup>1</sup></a> is to use small, immutable containers from <a href="https://juliahub.com/ui/Packages/General/MicroCollections">MicroCollections.jl</a> and combine them with <a href="https://juliahub.com/ui/Packages/General/BangBang">BangBang.jl</a>. Then, instead of using <code>map</code> we will write a regular loop. The macro <code>@unroll</code> is defined to unroll the first <code>N</code> iterations of the loop. This means that the macro transforms the source code to explicitly write out the first two loops. An example of this might be as follows where two iterations of the loop are unrolled.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb58-1"><a aria-hidden="true" href="#cb58-1" tabindex="-1"></a><span class="kw">function</span> <span class="fu">basic_loop</span>()</span>
+<span id="cb58-2"><a aria-hidden="true" href="#cb58-2" tabindex="-1"></a>    out <span class="op">=</span> []</span>
+<span id="cb58-3"><a aria-hidden="true" href="#cb58-3" tabindex="-1"></a>    <span class="cf">for</span> i <span class="op">∈</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span></span>
+<span id="cb58-4"><a aria-hidden="true" href="#cb58-4" tabindex="-1"></a>        <span class="fu">push!</span>(out,i)</span>
+<span id="cb58-5"><a aria-hidden="true" href="#cb58-5" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb58-6"><a aria-hidden="true" href="#cb58-6" tabindex="-1"></a>    out</span>
+<span id="cb58-7"><a aria-hidden="true" href="#cb58-7" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb58-8"><a aria-hidden="true" href="#cb58-8" tabindex="-1"></a></span>
+<span id="cb58-9"><a aria-hidden="true" href="#cb58-9" tabindex="-1"></a><span class="kw">function</span> <span class="fu">partially_unrolled_loop</span>()</span>
+<span id="cb58-10"><a aria-hidden="true" href="#cb58-10" tabindex="-1"></a>    out <span class="op">=</span> []</span>
+<span id="cb58-11"><a aria-hidden="true" href="#cb58-11" tabindex="-1"></a>    <span class="fu">push!</span>(out,<span class="fl">1</span>)</span>
+<span id="cb58-12"><a aria-hidden="true" href="#cb58-12" tabindex="-1"></a>    <span class="fu">push!</span>(out,<span class="fl">2</span>) <span class="co"># two steps unrolled</span></span>
+<span id="cb58-13"><a aria-hidden="true" href="#cb58-13" tabindex="-1"></a>    <span class="cf">for</span> i <span class="op">∈</span> <span class="fl">3</span><span class="op">:</span><span class="fl">10</span></span>
+<span id="cb58-14"><a aria-hidden="true" href="#cb58-14" tabindex="-1"></a>        <span class="fu">push!</span>(out,i)</span>
+<span id="cb58-15"><a aria-hidden="true" href="#cb58-15" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb58-16"><a aria-hidden="true" href="#cb58-16" tabindex="-1"></a>    out</span>
+<span id="cb58-17"><a aria-hidden="true" href="#cb58-17" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Here’s the macro that does this (expand to see the full definition):</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout" class="callout-header d-flex align-content-center collapsed" data-bs-target=".callout-4-contents" data-bs-toggle="collapse">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span><code>@unroll</code> macro
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div class="callout-4-contents callout-collapse collapse" id="callout-4">
+<div class="callout-body-container callout-body">
+<div class="cell" data-execution_count="1" id="62">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb59-1"><a aria-hidden="true" href="#cb59-1" tabindex="-1"></a><span class="st">"""</span></span>
+<span id="cb59-2"><a aria-hidden="true" href="#cb59-2" tabindex="-1"></a><span class="st">    @unroll N for_loop</span></span>
+<span id="cb59-3"><a aria-hidden="true" href="#cb59-3" tabindex="-1"></a></span>
+<span id="cb59-4"><a aria-hidden="true" href="#cb59-4" tabindex="-1"></a><span class="st">Unroll the first `N` iterations of a for loop, with remaining iterations handled by a regular loop.</span></span>
+<span id="cb59-5"><a aria-hidden="true" href="#cb59-5" tabindex="-1"></a></span>
+<span id="cb59-6"><a aria-hidden="true" href="#cb59-6" tabindex="-1"></a><span class="st">This macro takes a for loop and explicitly expands the first `N` iterations, which can improve </span></span>
+<span id="cb59-7"><a aria-hidden="true" href="#cb59-7" tabindex="-1"></a><span class="st">performance and type stability, particularly when building collections where the first few </span></span>
+<span id="cb59-8"><a aria-hidden="true" href="#cb59-8" tabindex="-1"></a><span class="st">iterations determine the container's type.</span></span>
+<span id="cb59-9"><a aria-hidden="true" href="#cb59-9" tabindex="-1"></a></span>
+<span id="cb59-10"><a aria-hidden="true" href="#cb59-10" tabindex="-1"></a><span class="st"># Arguments</span></span>
+<span id="cb59-11"><a aria-hidden="true" href="#cb59-11" tabindex="-1"></a><span class="st">- `N::Int`: Number of loop iterations to unroll (must be a compile-time constant)</span></span>
+<span id="cb59-12"><a aria-hidden="true" href="#cb59-12" tabindex="-1"></a><span class="st">- `for_loop`: A standard for loop expression</span></span>
+<span id="cb59-13"><a aria-hidden="true" href="#cb59-13" tabindex="-1"></a></span>
+<span id="cb59-14"><a aria-hidden="true" href="#cb59-14" tabindex="-1"></a><span class="st"># How it works</span></span>
+<span id="cb59-15"><a aria-hidden="true" href="#cb59-15" tabindex="-1"></a><span class="st">The macro transforms:</span></span>
+<span id="cb59-16"><a aria-hidden="true" href="#cb59-16" tabindex="-1"></a><span class="st">```julia</span></span>
+<span id="cb59-17"><a aria-hidden="true" href="#cb59-17" tabindex="-1"></a><span class="st">@unroll 2 for i in 1:n</span></span>
+<span id="cb59-18"><a aria-hidden="true" href="#cb59-18" tabindex="-1"></a><span class="st">    # body</span></span>
+<span id="cb59-19"><a aria-hidden="true" href="#cb59-19" tabindex="-1"></a><span class="st">end</span></span>
+<span id="cb59-20"><a aria-hidden="true" href="#cb59-20" tabindex="-1"></a><span class="st">"""</span></span>
+<span id="cb59-21"><a aria-hidden="true" href="#cb59-21" tabindex="-1"></a><span class="kw">macro</span> <span class="fu">unroll</span>(N<span class="op">::</span><span class="dt">Int</span>, loop)</span>
+<span id="cb59-22"><a aria-hidden="true" href="#cb59-22" tabindex="-1"></a>    <span class="bu">Base</span>.<span class="fu">isexpr</span>(loop, <span class="op">:</span><span class="cf">for</span>) <span class="op">||</span> <span class="fu">error</span>(<span class="st">"only works on for loops"</span>)</span>
+<span id="cb59-23"><a aria-hidden="true" href="#cb59-23" tabindex="-1"></a>    <span class="bu">Base</span>.<span class="fu">isexpr</span>(loop.args[<span class="fl">1</span>], <span class="op">:</span>(<span class="op">=</span>)) <span class="op">||</span> <span class="fu">error</span>(<span class="st">"This loop pattern isn't supported"</span>)</span>
+<span id="cb59-24"><a aria-hidden="true" href="#cb59-24" tabindex="-1"></a>    val, itr <span class="op">=</span> <span class="fu">esc</span>.(loop.args[<span class="fl">1</span>].args)</span>
+<span id="cb59-25"><a aria-hidden="true" href="#cb59-25" tabindex="-1"></a>    body <span class="op">=</span> <span class="fu">esc</span>(loop.args[<span class="fl">2</span>])</span>
+<span id="cb59-26"><a aria-hidden="true" href="#cb59-26" tabindex="-1"></a>    <span class="pp">@gensym</span> loopend</span>
+<span id="cb59-27"><a aria-hidden="true" href="#cb59-27" tabindex="-1"></a>    label <span class="op">=</span> <span class="op">:</span>(<span class="pp">@label</span> <span class="op">$</span>loopend)</span>
+<span id="cb59-28"><a aria-hidden="true" href="#cb59-28" tabindex="-1"></a>    goto <span class="op">=</span> <span class="op">:</span>(<span class="pp">@goto</span> <span class="op">$</span>loopend)</span>
+<span id="cb59-29"><a aria-hidden="true" href="#cb59-29" tabindex="-1"></a>    out <span class="op">=</span> <span class="fu">Expr</span>(<span class="op">:</span>block, <span class="op">:</span>(itr <span class="op">=</span> <span class="op">$</span>itr), <span class="op">:</span>(next <span class="op">=</span> <span class="fu">iterate</span>(itr)))</span>
+<span id="cb59-30"><a aria-hidden="true" href="#cb59-30" tabindex="-1"></a>    unrolled <span class="op">=</span> <span class="fu">map</span>(<span class="fl">1</span><span class="op">:</span>N) <span class="cf">do</span> _</span>
+<span id="cb59-31"><a aria-hidden="true" href="#cb59-31" tabindex="-1"></a>        <span class="kw">quote</span></span>
+<span id="cb59-32"><a aria-hidden="true" href="#cb59-32" tabindex="-1"></a>            <span class="fu">isnothing</span>(next) <span class="op">&amp;&amp;</span> <span class="pp">@goto</span> loopend</span>
+<span id="cb59-33"><a aria-hidden="true" href="#cb59-33" tabindex="-1"></a>            <span class="op">$</span>val, state <span class="op">=</span> next</span>
+<span id="cb59-34"><a aria-hidden="true" href="#cb59-34" tabindex="-1"></a>            <span class="op">$</span>body</span>
+<span id="cb59-35"><a aria-hidden="true" href="#cb59-35" tabindex="-1"></a>            next <span class="op">=</span> <span class="fu">iterate</span>(itr, state)</span>
+<span id="cb59-36"><a aria-hidden="true" href="#cb59-36" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb59-37"><a aria-hidden="true" href="#cb59-37" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb59-38"><a aria-hidden="true" href="#cb59-38" tabindex="-1"></a>    <span class="fu">append!</span>(out.args, unrolled)</span>
+<span id="cb59-39"><a aria-hidden="true" href="#cb59-39" tabindex="-1"></a>    remainder <span class="op">=</span> <span class="kw">quote</span></span>
+<span id="cb59-40"><a aria-hidden="true" href="#cb59-40" tabindex="-1"></a>        <span class="cf">while</span> !<span class="fu">isnothing</span>(next)</span>
+<span id="cb59-41"><a aria-hidden="true" href="#cb59-41" tabindex="-1"></a>            <span class="op">$</span>val, state <span class="op">=</span> next</span>
+<span id="cb59-42"><a aria-hidden="true" href="#cb59-42" tabindex="-1"></a>            <span class="op">$</span>body</span>
+<span id="cb59-43"><a aria-hidden="true" href="#cb59-43" tabindex="-1"></a>            next <span class="op">=</span> <span class="fu">iterate</span>(itr, state)</span>
+<span id="cb59-44"><a aria-hidden="true" href="#cb59-44" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb59-45"><a aria-hidden="true" href="#cb59-45" tabindex="-1"></a>        <span class="pp">@label</span> loopend</span>
+<span id="cb59-46"><a aria-hidden="true" href="#cb59-46" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb59-47"><a aria-hidden="true" href="#cb59-47" tabindex="-1"></a>    <span class="fu">push!</span>(out.args, remainder)</span>
+<span id="cb59-48"><a aria-hidden="true" href="#cb59-48" tabindex="-1"></a>    out</span>
+<span id="cb59-49"><a aria-hidden="true" href="#cb59-49" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>@unroll (macro with 1 method)</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>Then, we re-write and redefine <code>(d::DeferredAnnuity)(curve)</code> to utilize this technique.</p>
+<div class="cell" data-execution_count="1" id="64">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb61-1"><a aria-hidden="true" href="#cb61-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">BangBang</span>, <span class="bu">MicroCollections</span></span>
+<span id="cb61-2"><a aria-hidden="true" href="#cb61-2" tabindex="-1"></a></span>
+<span id="cb61-3"><a aria-hidden="true" href="#cb61-3" tabindex="-1"></a><span class="kw">function</span> (d<span class="op">::</span><span class="dt">DeferredAnnuity</span>)(curve)</span>
+<span id="cb61-4"><a aria-hidden="true" href="#cb61-4" tabindex="-1"></a>        times <span class="op">=</span> <span class="fl">1</span><span class="op">//</span><span class="fl">12</span><span class="op">:</span><span class="fl">1</span><span class="op">//</span><span class="fl">12</span><span class="op">:</span>d.tenor</span>
+<span id="cb61-5"><a aria-hidden="true" href="#cb61-5" tabindex="-1"></a>        out <span class="op">=</span> <span class="fu">UndefVector</span><span class="dt">{Union{}}</span>(<span class="fu">length</span>(times)) <span class="co"># 1</span></span>
+<span id="cb61-6"><a aria-hidden="true" href="#cb61-6" tabindex="-1"></a>        av <span class="op">=</span> <span class="fl">1.0</span></span>
+<span id="cb61-7"><a aria-hidden="true" href="#cb61-7" tabindex="-1"></a>        <span class="pp">@unroll</span> <span class="fl">2</span> <span class="cf">for</span> (i,t) <span class="op">∈</span> <span class="fu">enumerate</span>(times) <span class="co"># 2</span></span>
+<span id="cb61-8"><a aria-hidden="true" href="#cb61-8" tabindex="-1"></a>            mkt_rate <span class="op">=</span> <span class="fu">-log</span>(<span class="fu">curve</span>(d.tenor) <span class="op">/</span> <span class="fu">curve</span>(t)) <span class="op">/</span> (d.tenor <span class="op">-</span> t)</span>
+<span id="cb61-9"><a aria-hidden="true" href="#cb61-9" tabindex="-1"></a>            av <span class="op">*=</span> <span class="fu">exp</span>(d.rate <span class="op">/</span> <span class="fl">12</span>)</span>
+<span id="cb61-10"><a aria-hidden="true" href="#cb61-10" tabindex="-1"></a>            rate_diff <span class="op">=</span> mkt_rate <span class="op">-</span> d.rate</span>
+<span id="cb61-11"><a aria-hidden="true" href="#cb61-11" tabindex="-1"></a>            sr <span class="op">=</span> t <span class="op">==</span> d.tenor ? <span class="fl">1.0</span> <span class="op">:</span> <span class="fu">surrender_rate</span>(rate_diff) <span class="op">/</span> <span class="fl">12</span></span>
+<span id="cb61-12"><a aria-hidden="true" href="#cb61-12" tabindex="-1"></a>            av_surr <span class="op">=</span> av <span class="op">*</span> sr</span>
+<span id="cb61-13"><a aria-hidden="true" href="#cb61-13" tabindex="-1"></a>            av <span class="op">-=</span> av_surr</span>
+<span id="cb61-14"><a aria-hidden="true" href="#cb61-14" tabindex="-1"></a>            cf <span class="op">=</span> <span class="fu">Cashflow</span>(<span class="op">-</span>av_surr, t)</span>
+<span id="cb61-15"><a aria-hidden="true" href="#cb61-15" tabindex="-1"></a>            out <span class="op">=</span> <span class="fu">setindex!!</span>(out, cf, i) <span class="co"># 3</span></span>
+<span id="cb61-16"><a aria-hidden="true" href="#cb61-16" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb61-17"><a aria-hidden="true" href="#cb61-17" tabindex="-1"></a>        out</span>
+<span id="cb61-18"><a aria-hidden="true" href="#cb61-18" tabindex="-1"></a>    <span class="kw">end</span>;</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</div>
+<ol type="1">
+<li>We tell the <code>out</code> vector how many elements to expect</li>
+<li>We unroll two iterations of the loop so that the compiler can use the calculated result to determine the type of the output container.</li>
+<li>We use <code>setindex!!</code> from BangBang to efficiently update the output vector and it’s type.</li>
+</ol>
+<p>Using this technique, we can see that we achieve a significant speedup (less than half the runtime) from the earlier version due to improving the type stability of the code:</p>
+<div class="cell" data-execution_count="1" id="66">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb62-1"><a aria-hidden="true" href="#cb62-1" tabindex="-1"></a><span class="pp">@btime</span> <span class="fu">value_gradient_and_hessian</span>(z <span class="op">-&gt;</span> <span class="fu">annuities</span>(z, liabilities), <span class="fu">AutoForwardDiff</span>(), zeros)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  1.994 s (600217 allocations: 5.42 GiB)</code></pre>
+</div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>(-102342.70578791756, [11361.401670472067, 30022.260938377476, 29342.067950043573, 256814.9352377915, 123982.85851618621, 6569.901583081439], [-166563.37510676673 197408.151177275 … 8650.57215904071 -42216.368452116374; 197408.1511772747 -1.6782897101469159e6 … 2.497091583151462e6 1.2707944285740166e6; … ; 8650.572159040628 2.4970915831514634e6 … -3.730447366845256e7 -2.7456109908992173e6; -42216.3684521164 1.2707944285740163e6 … -2.745610990899224e6 -2.155782542620245e7])</code></pre>
+</div>
+</div>
+</section>
+<div class="default" id="quarto-appendix"><section class="footnotes footnotes-end-of-document" id="footnotes" role="doc-endnotes"><h2 class="anchored quarto-appendix-heading">Footnotes</h2>
+<ol>
+<li id="fn1"><p>With thanks to the helpful persons on the <a href="https://julialang.zulipchat.com/#narrow/channel/274208-helpdesk-.28published.29/topic/map.20pattern.20and.20avoiding.20closures/with/525441431">Julia Zulip</a>, in particular Mason Protter for this approach.<a class="footnote-back" href="#fnref1" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section></div></main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/JuliaActuary\.org");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+</body></html>
