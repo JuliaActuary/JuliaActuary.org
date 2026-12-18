@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://JuliaActuary.org/blog.html</loc>
-    <lastmod>2026-10-25T01:12:52.546Z</lastmod>
+    <lastmod>2026-12-18T04:53:59.726Z</lastmod>
   </url>
   <url>
     <loc>https://JuliaActuary.org/packages.html</loc>
@@ -82,7 +82,7 @@
   </url>
   <url>
     <loc>https://JuliaActuary.org/examples.html</loc>
-    <lastmod>2026-12-07T05:34:33.405Z</lastmod>
+    <lastmod>2026-12-18T04:53:59.726Z</lastmod>
   </url>
   <url>
     <loc>https://JuliaActuary.org/posts/credibility-sparse-data/index.html</loc>
@@ -114,7 +114,7 @@
   </url>
   <url>
     <loc>https://JuliaActuary.org/posts/bayes-vs-limited-fluctuation/index.html</loc>
-    <lastmod>2026-10-24T20:43:16.944Z</lastmod>
+    <lastmod>2026-12-18T04:53:59.785Z</lastmod>
   </url>
   <url>
     <loc>https://JuliaActuary.org/posts/nested-stochastic-va/index.html</loc>
@@ -150,7 +150,7 @@
   </url>
   <url>
     <loc>https://JuliaActuary.org/all-posts.html</loc>
-    <lastmod>2026-12-07T05:34:33.367Z</lastmod>
+    <lastmod>2026-12-18T04:53:59.689Z</lastmod>
   </url>
   <url>
     <loc>https://JuliaActuary.org/learn.html</loc>

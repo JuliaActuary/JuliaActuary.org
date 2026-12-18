@@ -210,6 +210,7 @@ window.Quarto = {
 <div class="quarto-title-banner page-columns page-full">
 <div class="quarto-title column-body">
 <h1 class="title">Bayesian vs Limited Fluctuation Experience Analysis</h1>
+<p class="subtitle lead">Why actuaries should cease to care about the number 1082</p>
 <div>
 <div class="description">
           JuliaActuary is an ecosystem of packages that makes Julia the easiest language to get started for actuarial workflows.
@@ -220,6 +221,7 @@ window.Quarto = {
 <div class="quarto-category">statistics</div>
 <div class="quarto-category">experience-analysis</div>
 <div class="quarto-category">bayesian</div>
+<div class="quarto-category">credibility</div>
 </div>
 </div>
 </div>
@@ -230,35 +232,33 @@ window.Quarto = {
 <!-- margin-sidebar -->
 <!-- main -->
 <main class="content quarto-banner-title-block" id="quarto-document-content">
-<p>Alternate title: Why actuaries should cease to care about the number 1082.</p>
 <section class="level2" id="introduction">
 <h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
-<p>This notebook briefly discusses two approaches to experience analysis (rate setting). One traditional method, Limited Fluctuation Credibility (LFC), has been around for a very long time although was never intended to be the most accurate predictive method. However, many actuaries still discuss the notion of “full” or “partially” credible indicating a reliance on the LFC concepts.</p>
+<p>This post briefly discusses two approaches to experience analysis (rate setting). One traditional method, Limited Fluctuation Credibility (LFC), has been around for a very long time, although it was never intended to be the most accurate predictive method. Even so, many actuaries still talk about data being “fully” or “partially” credible, which indicates a reliance on LFC concepts.</p>
 <p>The Bayesian approach uses explicit assumptions about the statistical relationships and all data given to the model to make inferences. Small datasets lead to greater uncertainty, while larger datasets never reach a point that could be considered “fully credible”, although the posterior density may narrow considerably.</p>
-<p>This notebook argues that the Bayesian approach is superior to the LFC heuristics and should be adopted more widely in actuarial practice.</p>
-<p>The example will use an auto-claims dataset and will use the first two years of experience to predict the third.</p>
+<p>This post argues that the Bayesian approach is superior to the LFC heuristics and should be adopted more widely in actuarial practice.</p>
+<p>The example uses an auto-claims dataset, with the first two years of experience used to predict the third.</p>
 <div class="cell" data-execution_count="1" id="4">
+<details class="code-fold">
+<summary>Packages and plot theme</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a aria-hidden="true" href="#cb1-1" tabindex="-1"></a><span class="im">using</span> <span class="bu">CSV</span></span>
-<span id="cb1-2"><a aria-hidden="true" href="#cb1-2" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFramesMeta</span></span>
-<span id="cb1-3"><a aria-hidden="true" href="#cb1-3" tabindex="-1"></a><span class="im">using</span> <span class="bu">Distributions</span></span>
-<span id="cb1-4"><a aria-hidden="true" href="#cb1-4" tabindex="-1"></a><span class="im">using</span> <span class="bu">Turing</span></span>
-<span id="cb1-5"><a aria-hidden="true" href="#cb1-5" tabindex="-1"></a><span class="im">using</span> <span class="bu">MCMCChains</span></span>
-<span id="cb1-6"><a aria-hidden="true" href="#cb1-6" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
-<span id="cb1-7"><a aria-hidden="true" href="#cb1-7" tabindex="-1"></a><span class="im">using</span> <span class="bu">Logging;</span></span>
-<span id="cb1-8"><a aria-hidden="true" href="#cb1-8" tabindex="-1"></a><span class="bu">Logging</span>.<span class="fu">disable_logging</span>(<span class="bu">Logging</span>.Warn);</span>
-<span id="cb1-9"><a aria-hidden="true" href="#cb1-9" tabindex="-1"></a><span class="im">using</span> <span class="bu">StatsFuns</span></span>
-<span id="cb1-10"><a aria-hidden="true" href="#cb1-10" tabindex="-1"></a><span class="im">using</span> <span class="bu">StatisticalRethinking</span></span>
-<span id="cb1-11"><a aria-hidden="true" href="#cb1-11" tabindex="-1"></a><span class="im">using</span> <span class="bu">CairoMakie</span></span>
-<span id="cb1-12"><a aria-hidden="true" href="#cb1-12" tabindex="-1"></a></span>
-<span id="cb1-13"><a aria-hidden="true" href="#cb1-13" tabindex="-1"></a><span class="fu">include</span>(<span class="fu">joinpath</span>(<span class="pp">@__DIR__</span>, <span class="st">".."</span>, <span class="st">".."</span>, <span class="st">"assets"</span>, <span class="st">"themes"</span>, <span class="st">"cassette_futurism.jl"</span>))</span>
-<span id="cb1-14"><a aria-hidden="true" href="#cb1-14" tabindex="-1"></a><span class="fu">set_theme!</span>(<span class="fu">cassette_futurism_theme</span>())</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>WARNING: Constructor for type "HMC" was extended in `StatisticalRethinking` without explicit qualification or import.
-  NOTE: Assumed "HMC" refers to `Turing.HMC`. This behavior is deprecated and may differ in future versions.`
-  NOTE: This behavior may have differed in Julia versions prior to 1.12.
-  Hint: If you intended to create a new generic function of the same name, use `function HMC end`.
-  Hint: To silence the warning, qualify `HMC` as `Turing.HMC` in the method signature or explicitly `import Turing: HMC`.</code></pre>
-</div>
+<span id="cb1-2"><a aria-hidden="true" href="#cb1-2" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFrames</span></span>
+<span id="cb1-3"><a aria-hidden="true" href="#cb1-3" tabindex="-1"></a><span class="im">using</span> <span class="bu">DataFramesMeta</span></span>
+<span id="cb1-4"><a aria-hidden="true" href="#cb1-4" tabindex="-1"></a><span class="im">using</span> <span class="bu">Distributions</span></span>
+<span id="cb1-5"><a aria-hidden="true" href="#cb1-5" tabindex="-1"></a><span class="im">using</span> <span class="bu">Turing</span></span>
+<span id="cb1-6"><a aria-hidden="true" href="#cb1-6" tabindex="-1"></a><span class="im">using</span> <span class="bu">FlexiChains</span>: ess, rhat <span class="co"># diagnostics for the chains that Turing returns</span></span>
+<span id="cb1-7"><a aria-hidden="true" href="#cb1-7" tabindex="-1"></a><span class="im">using</span> <span class="bu">Mooncake</span> <span class="co"># reverse-mode automatic differentiation for the sampler</span></span>
+<span id="cb1-8"><a aria-hidden="true" href="#cb1-8" tabindex="-1"></a><span class="im">using</span> <span class="bu">StatsFuns</span> <span class="co"># logistic and logit</span></span>
+<span id="cb1-9"><a aria-hidden="true" href="#cb1-9" tabindex="-1"></a><span class="im">using</span> <span class="bu">KernelDensity</span></span>
+<span id="cb1-10"><a aria-hidden="true" href="#cb1-10" tabindex="-1"></a><span class="im">using</span> <span class="bu">Random</span></span>
+<span id="cb1-11"><a aria-hidden="true" href="#cb1-11" tabindex="-1"></a><span class="im">using</span> <span class="bu">Logging</span></span>
+<span id="cb1-12"><a aria-hidden="true" href="#cb1-12" tabindex="-1"></a><span class="bu">Logging</span>.<span class="fu">disable_logging</span>(<span class="bu">Logging</span>.Warn) <span class="co"># quiet the sampler's progress chatter</span></span>
+<span id="cb1-13"><a aria-hidden="true" href="#cb1-13" tabindex="-1"></a><span class="im">using</span> <span class="bu">CairoMakie</span></span>
+<span id="cb1-14"><a aria-hidden="true" href="#cb1-14" tabindex="-1"></a></span>
+<span id="cb1-15"><a aria-hidden="true" href="#cb1-15" tabindex="-1"></a><span class="co"># Apply the site's custom Makie plot theme (cassette futurism).</span></span>
+<span id="cb1-16"><a aria-hidden="true" href="#cb1-16" tabindex="-1"></a><span class="fu">include</span>(<span class="fu">joinpath</span>(<span class="pp">@__DIR__</span>, <span class="st">".."</span>, <span class="st">".."</span>, <span class="st">"assets"</span>, <span class="st">"themes"</span>, <span class="st">"cassette_futurism.jl"</span>))</span>
+<span id="cb1-17"><a aria-hidden="true" href="#cb1-17" tabindex="-1"></a><span class="fu">set_theme!</span>(<span class="fu">cassette_futurism_theme</span>())</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</details>
 </div>
 </section>
 <section class="level2" id="limited-fluctuation-credibility">
@@ -269,14 +269,14 @@ window.Quarto = {
 <p>Quoted from <a href="https://www.soa.org/globalassets/assets/files/resources/tables-calcs-tools/credibility-methods-life-health-pensions.pdf">Atkinson, 2019</a>.</p>
 <section class="level3" id="formulas">
 <h3 class="anchored" data-anchor-id="formulas">Formulas</h3>
-<p>The Limited Fluctuation Method components: a credibility weight, <span class="math display">\[Z\]</span>, an Observed Rate, and a Prior Rate.</p>
+<p>The Limited Fluctuation Method has three components: a credibility weight, <span class="math inline">\(Z\)</span>, an Observed Rate, and a Prior Rate.</p>
 <p><span class="math display">\[
-\text{Credibility-Weighted Rate} = Z × \text{Observed Rate} + (1 – Z) × \text{Prior Rate}
+\text{Credibility-Weighted Rate} = Z \times \text{Observed Rate} + (1 - Z) \times \text{Prior Rate}
 \]</span></p>
-<p>With probability equal to <span class="math inline">\(LC_p\)</span> that the Observed Rate does not differ from the true rate by more than <span class="math inline">\(LC_r\)</span>.</p>
+<p>Full credibility (<span class="math inline">\(Z = 1\)</span>) is assigned once there is a probability of <code>LC_p</code> that the Observed Rate does not differ from the true rate by more than <code>LC_r</code> <em>of the true rate</em> (i.e. a ±5% relative margin, not an absolute one).</p>
 <div class="cell" data-execution_count="1" id="6">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a aria-hidden="true" href="#cb3-1" tabindex="-1"></a>LC_p <span class="op">=</span> <span class="fl">0.9</span></span>
-<span id="cb3-2"><a aria-hidden="true" href="#cb3-2" tabindex="-1"></a>LC_r <span class="op">=</span> <span class="fl">0.05</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><a aria-hidden="true" href="#cb2-1" tabindex="-1"></a>LC_p <span class="op">=</span> <span class="fl">0.9</span></span>
+<span id="cb2-2"><a aria-hidden="true" href="#cb2-2" tabindex="-1"></a>LC_r <span class="op">=</span> <span class="fl">0.05</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
 <pre><code>0.05</code></pre>
 </div>
@@ -285,13 +285,14 @@ window.Quarto = {
 \text{Claims for full credibility} = \left(\frac{\text{Z-Score}}{\text{ratio}}\right)^{2}
 \]</span></p>
 <div class="cell" data-execution_count="1" id="8">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb5-1"><a aria-hidden="true" href="#cb5-1" tabindex="-1"></a>LC_full_credibility <span class="op">=</span> <span class="fu">round</span>(<span class="dt">Int</span>, (<span class="fu">quantile</span>(<span class="fu">Normal</span>(), <span class="fl">1</span> <span class="op">-</span> (<span class="fl">1</span> <span class="op">-</span> LC_p) <span class="op">/</span> <span class="fl">2</span>) <span class="op">/</span> LC_r)<span class="op">^</span><span class="fl">2</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb4-1"><a aria-hidden="true" href="#cb4-1" tabindex="-1"></a>z_score <span class="op">=</span> <span class="fu">quantile</span>(<span class="fu">Normal</span>(), <span class="fl">1</span> <span class="op">-</span> (<span class="fl">1</span> <span class="op">-</span> LC_p) <span class="op">/</span> <span class="fl">2</span>)</span>
+<span id="cb4-2"><a aria-hidden="true" href="#cb4-2" tabindex="-1"></a>LC_full_credibility <span class="op">=</span> <span class="fu">round</span>(<span class="dt">Int</span>, (z_score <span class="op">/</span> LC_r)<span class="op">^</span><span class="fl">2</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
 <pre><code>1082</code></pre>
 </div>
 </div>
-<p>Using the inputs above, we have a z-score corresponding to 0.9 of 1.6448536269514717, so: ( 1.6448536269514717 ÷ 0.05)² ≈ 1082. ““”</p>
-<p><a href="https://www.soa.org/globalassets/assets/files/resources/tables-calcs-tools/credibility-methods-life-health-pensions.pdf">Atkinson</a> goes on to nicely summarize the square root method which assigns full credibility, <span class="math display">\[Z = 1\]</span>, when the number of actual claims equals or exceeds the full credibility threshold of $LC_full_credibility claims.</p>
+<p>Using the inputs above, the z-score corresponding to 0.9 is 1.645, so: (1.645 ÷ 0.05)² ≈ 1082.</p>
+<p><a href="https://www.soa.org/globalassets/assets/files/resources/tables-calcs-tools/credibility-methods-life-health-pensions.pdf">Atkinson</a> goes on to nicely summarize the square root method, which assigns full credibility, <span class="math inline">\(Z = 1\)</span>, when the number of actual claims equals or exceeds the full credibility threshold of 1082 claims.</p>
 <p>When the number of claims is less than full credibility:</p>
 <p><span class="math display">\[
 Z = \sqrt{\frac{\text{no. claims in group}}{\text{no. claims full credibility}}}
@@ -304,202 +305,321 @@ Z = \sqrt{\frac{\text{no. claims in group}}{\text{no. claims full credibility}}}
 <ul>
 <li>Why does our <span class="math inline">\(Z\)</span> not vary by exposures?</li>
 <li>No mechanism for a related group to inform the credibility of another</li>
-<li>Results in a single point estimate with only approximate measure of estimate uncertainty</li>
+<li>Results in a single point estimate with only an approximate measure of estimate uncertainty</li>
 </ul></li>
 <li>Relies on a number of assumptions/constraints:
 <ul>
 <li>That aggregated claims can be approximated by a normal distribution</li>
-<li>The thresholds of $LC_p and $LC_r are arbitrary (e.g. all of the same arguments against p-value thresholds can apply to this approach) ““”</li>
+<li>The thresholds of <code>LC_p</code> and <code>LC_r</code> are arbitrary (e.g. all of the same arguments against p-value thresholds can apply to this approach)</li>
 </ul></li>
 </ul>
 </section>
 </section>
 <section class="level2" id="bayesian-approach">
 <h2 class="anchored" data-anchor-id="bayesian-approach">Bayesian Approach</h2>
-<p>Bayes’ formula of updating the posterior probability conditioned on the observed data:</p>
+<p>Bayes’ formula for updating the posterior probability conditioned on the observed data:</p>
 <p><span class="math display">\[
 P(A\mid B) = \frac{P(B \mid A) P(A)}{P(B)}
 \]</span></p>
 <p>This is well known to most actuaries… but generally not applied frequently in practice!</p>
 <p>The issue is that once the probability distributions and data become non-trivial, the formula becomes analytically intractable. Work over the last several decades has set the stage for addressing these situations by developing algorithms that let you sample the Bayesian posterior, even if you can’t analytically say what that is.</p>
-<p>A full overview is beyond the scope of this notebook, which is simply to demonstrate that Limited Fluctuation Credibility is of questionable use in practice and that superior tools exist. For references on modern Bayesian statistics, see the end notes.</p>
-<p>Note that this is describing a <em>different</em>, more first-principles approach than the the Buhlman Bayesian approach, which attempts to simply relate group experience to population experience. The Bayesian approach described here is much more general and extensible.</p>
+<p>A full overview is beyond the scope of this post, which is simply to demonstrate that Limited Fluctuation Credibility is of questionable use in practice and that superior tools exist. For references on modern Bayesian statistics, see <a href="#further-reading">Further Reading</a> at the end.</p>
+<p>Note that this is describing a <em>different</em>, more first-principles approach than the Bühlmann Bayesian approach, which attempts to simply relate group experience to population experience. The Bayesian approach described here is much more general and extensible.</p>
 <section class="level3" id="the-formulation">
 <h3 class="anchored" data-anchor-id="the-formulation">The formulation</h3>
-<p>Contrary to Limited Fluctuation, the Bayesian approach forces one to be explicit about the presumed structure of the probability model. The flexibility of the statistical model allows one to incorporate actuarial judgement in a quantitative way. For example, in this example we assume that the claims experience of each group informs a global (hyperparameter) prior distribution which we could use as a starting point for a new type of observation. More on this once the data is introduced.</p>
+<p>Contrary to Limited Fluctuation, the Bayesian approach forces one to be explicit about the presumed structure of the probability model. The flexibility of the statistical model allows one to incorporate actuarial judgment in a quantitative way. For example, in this example we assume that the claims experience of each group informs a global (hyperparameter) prior distribution which we could use as a starting point for a new type of observation. More on this once the data is introduced.</p>
 </section>
 </section>
 <section class="level2" id="sample-claims-prediction">
 <h2 class="anchored" data-anchor-id="sample-claims-prediction">Sample Claims Prediction</h2>
-<p>The data comes from an <a href="https://www.kaggle.com/competitions/ClaimPredictionChallenge/data?select=dictionary.html">Allstate auto-claims data via Kaggle</a>. It contains exposure level information about predictor variable and claim amounts for calendar years 2005-2007.</p>
+<p>The data comes from <a href="https://www.kaggle.com/competitions/ClaimPredictionChallenge/data?select=dictionary.html">Allstate auto-claims data via Kaggle</a>. It contains exposure-level information about predictor variables and claim amounts for calendar years 2005–2007.</p>
 <p>For simplicity, we will focus on the narrow objective of estimating the claims rate at the level of automobile make and model. We will use the years 2005 and 2006 as the training data set and then 2007 to evaluate the predictive model.</p>
-<p>The original data is over 13 million rows, we will load an already summarized CSV and split it into <code>train</code> and <code>test</code> sets based on the <code>Calendar_Year</code>.</p>
+<p>The original data is over 13 million rows, so we will load an already-summarized CSV and split it into <code>train</code> and <code>test</code> sets based on the <code>Calendar_Year</code>.</p>
 <div class="cell" data-execution_count="1" id="10">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb7-1"><a aria-hidden="true" href="#cb7-1" tabindex="-1"></a>train, test <span class="op">=</span> <span class="kw">let</span></span>
-<span id="cb7-2"><a aria-hidden="true" href="#cb7-2" tabindex="-1"></a>    pth <span class="op">=</span> <span class="fu">download</span>(<span class="st">"https://raw.githubusercontent.com/JuliaActuary/Learn/master/data/condensed_auto_claims.csv"</span>)</span>
-<span id="cb7-3"><a aria-hidden="true" href="#cb7-3" tabindex="-1"></a>    df <span class="op">=</span> CSV.<span class="fu">read</span>(pth, DataFrame, normalizenames<span class="op">=</span><span class="cn">true</span>)</span>
-<span id="cb7-4"><a aria-hidden="true" href="#cb7-4" tabindex="-1"></a>    df.p_observed <span class="op">=</span> df.claims <span class="op">./</span> df.n</span>
-<span id="cb7-5"><a aria-hidden="true" href="#cb7-5" tabindex="-1"></a></span>
-<span id="cb7-6"><a aria-hidden="true" href="#cb7-6" tabindex="-1"></a></span>
-<span id="cb7-7"><a aria-hidden="true" href="#cb7-7" tabindex="-1"></a>    train <span class="op">=</span> df[df.Calendar_Year<span class="op">.&lt;</span><span class="fl">2007</span>, <span class="op">:</span>]</span>
-<span id="cb7-8"><a aria-hidden="true" href="#cb7-8" tabindex="-1"></a>    test <span class="op">=</span> df[df.Calendar_Year<span class="op">.==</span><span class="fl">2007</span>, <span class="op">:</span>]</span>
-<span id="cb7-9"><a aria-hidden="true" href="#cb7-9" tabindex="-1"></a></span>
-<span id="cb7-10"><a aria-hidden="true" href="#cb7-10" tabindex="-1"></a>    train, test</span>
-<span id="cb7-11"><a aria-hidden="true" href="#cb7-11" tabindex="-1"></a></span>
-<span id="cb7-12"><a aria-hidden="true" href="#cb7-12" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb6-1"><a aria-hidden="true" href="#cb6-1" tabindex="-1"></a>train, test <span class="op">=</span> <span class="kw">let</span></span>
+<span id="cb6-2"><a aria-hidden="true" href="#cb6-2" tabindex="-1"></a>    pth <span class="op">=</span> <span class="fu">download</span>(<span class="st">"https://raw.githubusercontent.com/JuliaActuary/Learn/master/data/condensed_auto_claims.csv"</span>)</span>
+<span id="cb6-3"><a aria-hidden="true" href="#cb6-3" tabindex="-1"></a>    df <span class="op">=</span> CSV.<span class="fu">read</span>(pth, DataFrame; normalizenames<span class="op">=</span><span class="cn">true</span>, stringtype<span class="op">=</span><span class="dt">String</span>)</span>
+<span id="cb6-4"><a aria-hidden="true" href="#cb6-4" tabindex="-1"></a>    df.p_observed <span class="op">=</span> df.claims <span class="op">./</span> df.n</span>
+<span id="cb6-5"><a aria-hidden="true" href="#cb6-5" tabindex="-1"></a></span>
+<span id="cb6-6"><a aria-hidden="true" href="#cb6-6" tabindex="-1"></a>    train <span class="op">=</span> df[df.Calendar_Year<span class="op">.&lt;</span><span class="fl">2007</span>, <span class="op">:</span>]</span>
+<span id="cb6-7"><a aria-hidden="true" href="#cb6-7" tabindex="-1"></a>    test <span class="op">=</span> df[df.Calendar_Year<span class="op">.==</span><span class="fl">2007</span>, <span class="op">:</span>]</span>
+<span id="cb6-8"><a aria-hidden="true" href="#cb6-8" tabindex="-1"></a></span>
+<span id="cb6-9"><a aria-hidden="true" href="#cb6-9" tabindex="-1"></a>    train, test</span>
+<span id="cb6-10"><a aria-hidden="true" href="#cb6-10" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb6-11"><a aria-hidden="true" href="#cb6-11" tabindex="-1"></a></span>
+<span id="cb6-12"><a aria-hidden="true" href="#cb6-12" tabindex="-1"></a><span class="fu">first</span>(train, <span class="fl">5</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
-<div class="ansi-escaped-output">
-<pre>(<span class="ansi-bold">2413×5 DataFrame</span>
-<span class="ansi-bold">  Row </span>│<span class="ansi-bold"> Calendar_Year </span><span class="ansi-bold"> Blind_Model </span><span class="ansi-bold"> n     </span><span class="ansi-bold"> claims </span><span class="ansi-bold"> p_observed </span>
-      │<span class="ansi-bright-black-fg"> Int64         </span><span class="ansi-bright-black-fg"> String7     </span><span class="ansi-bright-black-fg"> Int64 </span><span class="ansi-bright-black-fg"> Int64  </span><span class="ansi-bright-black-fg"> Float64    </span>
-──────┼───────────────────────────────────────────────────────
-    1 │          2005  K.78          6132      41  0.00668624
-    2 │          2005  Q.22         35141     270  0.00768333
-    3 │          2005  AR.41        18719     174  0.00929537
-    4 │          2006  AR.41        18868     196  0.010388
-    5 │          2005  D.20          4573      27  0.00590422
-    6 │          2006  D.20          5446      23  0.00422328
-    7 │          2006  AJ.129       50803     342  0.00673189
-    8 │          2006  AQ.17        44018     263  0.00597483
-  ⋮   │       ⋮             ⋮         ⋮      ⋮         ⋮
- 2407 │          2005  CB.8             1       0  0.0
- 2408 │          2005  AQ.1             1       0  0.0
- 2409 │          2005  AJ.96            1       0  0.0
- 2410 │          2005  AJ.51            1       0  0.0
- 2411 │          2006  AJ.51            1       0  0.0
- 2412 │          2005  BQ.6             1       0  0.0
- 2413 │          2006  BQ.6             1       0  0.0
-<span class="ansi-cyan-fg">                                             2398 rows omitted</span>, <span class="ansi-bold">1289×5 DataFrame</span>
-<span class="ansi-bold">  Row </span>│<span class="ansi-bold"> Calendar_Year </span><span class="ansi-bold"> Blind_Model </span><span class="ansi-bold"> n     </span><span class="ansi-bold"> claims </span><span class="ansi-bold"> p_observed </span>
-      │<span class="ansi-bright-black-fg"> Int64         </span><span class="ansi-bright-black-fg"> String7     </span><span class="ansi-bright-black-fg"> Int64 </span><span class="ansi-bright-black-fg"> Int64  </span><span class="ansi-bright-black-fg"> Float64    </span>
-──────┼───────────────────────────────────────────────────────
-    1 │          2007  X.45         99368     789  0.00794018
-    2 │          2007  Y.29         55783     435  0.00779807
-    3 │          2007  P.18          4923      46  0.0093439
-    4 │          2007  X.40          5573      22  0.0039476
-    5 │          2007  Y.42         25800     168  0.00651163
-    6 │          2007  AH.164       12564      88  0.00700414
-    7 │          2007  AH.119        4251      26  0.00611621
-    8 │          2007  W.3           7680      60  0.0078125
-  ⋮   │       ⋮             ⋮         ⋮      ⋮         ⋮
- 1283 │          2007  X.14             2       0  0.0
- 1284 │          2007  AM.7             1       0  0.0
- 1285 │          2007  BU.37            1       0  0.0
- 1286 │          2007  AE.6             2       0  0.0
- 1287 │          2007  CB.6             1       0  0.0
- 1288 │          2007  BU.32            1       0  0.0
- 1289 │          2007  CA.5             1       0  0.0
-<span class="ansi-cyan-fg">                                             1274 rows omitted</span>)</pre>
+<div><div style="float: left;"><span>5×5 DataFrame</span></div><div style="clear: both;"></div></div><div class="data-frame" style="overflow-x: scroll;">
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table class="data-frame caption-top table table-sm table-striped small">
+<thead>
+<tr class="columnLabelRow header">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;">Row</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Calendar_Year</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Blind_Model</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">n</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">claims</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">p_observed</th>
+</tr>
+<tr class="columnLabelRow even">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;"></th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="String">String</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
+</tr>
+</thead>
+<tbody>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">1</td>
+<td style="text-align: right;">2005</td>
+<td style="text-align: left;">K.78</td>
+<td style="text-align: right;">6132</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">0.00668624</td>
+</tr>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">2</td>
+<td style="text-align: right;">2005</td>
+<td style="text-align: left;">Q.22</td>
+<td style="text-align: right;">35141</td>
+<td style="text-align: right;">270</td>
+<td style="text-align: right;">0.00768333</td>
+</tr>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">3</td>
+<td style="text-align: right;">2005</td>
+<td style="text-align: left;">AR.41</td>
+<td style="text-align: right;">18719</td>
+<td style="text-align: right;">174</td>
+<td style="text-align: right;">0.00929537</td>
+</tr>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">4</td>
+<td style="text-align: right;">2006</td>
+<td style="text-align: left;">AR.41</td>
+<td style="text-align: right;">18868</td>
+<td style="text-align: right;">196</td>
+<td style="text-align: right;">0.010388</td>
+</tr>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">5</td>
+<td style="text-align: right;">2005</td>
+<td style="text-align: left;">D.20</td>
+<td style="text-align: right;">4573</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">0.00590422</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<p>Each row is one make-and-model group (<code>Blind_Model</code>) in one calendar year, with its exposure count <code>n</code> and its number of <code>claims</code>. The model below is fit to each group’s combined 2005–2006 experience:</p>
+<div class="cell" data-execution_count="1" id="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb7-1"><a aria-hidden="true" href="#cb7-1" tabindex="-1"></a><span class="co"># combine the different years in the training set</span></span>
+<span id="cb7-2"><a aria-hidden="true" href="#cb7-2" tabindex="-1"></a>condensed <span class="op">=</span> <span class="pp">@chain</span> train <span class="cf">begin</span></span>
+<span id="cb7-3"><a aria-hidden="true" href="#cb7-3" tabindex="-1"></a>    <span class="fu">groupby</span>(<span class="op">:</span>Blind_Model)</span>
+<span id="cb7-4"><a aria-hidden="true" href="#cb7-4" tabindex="-1"></a>    <span class="pp">@combine</span> <span class="cf">begin</span></span>
+<span id="cb7-5"><a aria-hidden="true" href="#cb7-5" tabindex="-1"></a>        <span class="op">:</span>n <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>n)</span>
+<span id="cb7-6"><a aria-hidden="true" href="#cb7-6" tabindex="-1"></a>        <span class="op">:</span>claims <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>claims)</span>
+<span id="cb7-7"><a aria-hidden="true" href="#cb7-7" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb7-8"><a aria-hidden="true" href="#cb7-8" tabindex="-1"></a><span class="cf">end</span></span>
+<span id="cb7-9"><a aria-hidden="true" href="#cb7-9" tabindex="-1"></a></span>
+<span id="cb7-10"><a aria-hidden="true" href="#cb7-10" tabindex="-1"></a><span class="fu">first</span>(condensed, <span class="fl">5</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div><div style="float: left;"><span>5×3 DataFrame</span></div><div style="clear: both;"></div></div><div class="data-frame" style="overflow-x: scroll;">
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table class="data-frame caption-top table table-sm table-striped small">
+<thead>
+<tr class="columnLabelRow header">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;">Row</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Blind_Model</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">n</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">claims</th>
+</tr>
+<tr class="columnLabelRow even">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;"></th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="String">String</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
+</tr>
+</thead>
+<tbody>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">1</td>
+<td style="text-align: left;">K.78</td>
+<td style="text-align: right;">14058</td>
+<td style="text-align: right;">94</td>
+</tr>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">2</td>
+<td style="text-align: left;">Q.22</td>
+<td style="text-align: right;">71401</td>
+<td style="text-align: right;">532</td>
+</tr>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">3</td>
+<td style="text-align: left;">AR.41</td>
+<td style="text-align: right;">37587</td>
+<td style="text-align: right;">370</td>
+</tr>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">4</td>
+<td style="text-align: left;">D.20</td>
+<td style="text-align: right;">10019</td>
+<td style="text-align: right;">50</td>
+</tr>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">5</td>
+<td style="text-align: left;">AJ.129</td>
+<td style="text-align: right;">100824</td>
+<td style="text-align: right;">693</td>
+</tr>
+</tbody>
+</table></div>
 </div>
 </div>
 </div>
 <section class="level3" id="discussion-of-bayesian-model">
 <h3 class="anchored" data-anchor-id="discussion-of-bayesian-model">Discussion of Bayesian model</h3>
-<p>Each group (make and model combination) has an expected claim rate <span class="math inline">\(μ_i\)</span>, which is informed by the global hyperparameter <span class="math inline">\(μ\)</span> and variance <span class="math inline">\(\sigma^2\)</span>. Then, the observed claims by group are assumed to be distributed according to a <a href="https://juliaactuary.org/tutorials/poissonbinomial/">Poisson distribution</a>.</p>
-<p>A complete overview of modern Bayesian models is beyond the scope of this notebook, but a few key points:</p>
+<p>Each group (make and model combination) has a parameter <span class="math inline">\(\mu_i\)</span> for its expected claim rate, which is informed by the global hyperparameters <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\sigma\)</span>. Then, the observed claims by group are assumed to be distributed according to a <a href="../../posts/poisson-approximation/index.html">Poisson distribution</a>.</p>
+<p>A complete overview of modern Bayesian models is beyond the scope of this post, but a few key points:</p>
 <ul>
 <li>We are forced with the Bayesian approach to be explicit about the assumptions (versus all of the implicit assumptions of alternative techniques like LF)</li>
-<li>We set <em>priors</em> which are the assumed distribution of model parameters before “learning” from the observations. With enough data, it can result in a posterior that the prior was very skeptical of beforehad.</li>
+<li>We set <em>priors</em>, which are the assumed distributions of model parameters before “learning” from the observations. With enough data, the model can end up with a posterior that the prior was very skeptical of beforehand.</li>
 <li>With the volume of data in the training set, the priors we select here are not that important. Some comments on why they were chosen though:
 <ul>
-<li>The rate of claims is linked with a <em>logistic</em> function, which looks like an integral sign of sorts. <code>logistic(0.0)</code> equals <code>0.5</code> while very negative inputs approach <code>0.0</code> and positive numbers approach <code>1.0</code>. We do this so that the rate of claims is always constrained in the range <span class="math inline">\((0,1)\)</span></li>
-<li><code>μ \sim Normal(-2,4)</code> says that we expect the population of auto claims rate to be less than 0.5 (`logistic(-2) ≈ .12) but very wide range of possible values given the wide standard deviation.</li>
-<li><code>σ \sim Exponential(0.25)</code> says that we expect the standard devation of an individual group to be positive, but not super wide.</li>
-<li><code>μ_i \sim Normal(μ,σ)</code> is the actual prior for each group’s rate of claim and is informed by the above hyperparameters.</li>
+<li>The rate of claims is linked with a <em>logistic</em> function, which looks like an integral sign of sorts. <code>logistic(0.0)</code> equals <code>0.5</code>, while very negative inputs approach <code>0.0</code> and positive numbers approach <code>1.0</code>. We do this so that the rate of claims is always constrained to the range <span class="math inline">\((0,1)\)</span>.</li>
+<li><span class="math inline">\(\mu \sim \text{Normal}(-2, 4)\)</span> says that we expect the population claims rate to be less than 0.5 (<code>logistic(-2) ≈ 0.12</code>), but with a very wide range of possible values given the wide standard deviation.</li>
+<li><span class="math inline">\(\sigma \sim \text{Exponential}(0.25)\)</span> says that we expect the standard deviation across groups to be positive, but not super wide.</li>
+<li><span class="math inline">\(\mu_i \sim \text{Normal}(\mu, \sigma)\)</span> is the actual prior for each group’s rate of claim and is informed by the above hyperparameters.</li>
 </ul></li>
 <li><code>@model</code> is a Turing.jl macro which enables interpreting the nice <code>~</code> syntax, which makes the Julia code look very similar to the traditional mathematical notation.</li>
-<li>Note the use of broadcasting with the dot syntax (e.g. the <code>.</code> in <code>.~</code>). This tells Julia to vectorize and fuse the computation.
+<li>Note the use of broadcasting with the dot syntax (e.g. the <code>.</code> in <code>Poisson.(...)</code>). This tells Julia to vectorize the computation, creating one distribution per group, and <code>product_distribution</code> combines them into a joint distribution for the vector of observations.
 <ul>
-<li><code>data.claims ~ product_distribution(Poisson.(data.n .* logistic.(μ_i)))</code> means “each value in <code>data.claims</code> is a random outcome (<code>~</code>) distributed accroding to a corresponding Poisson distribution with <code>\lambda =n \times \text{logistic}(\mu_i)</code> where <code>text{logistic}(\mu_i)</code> is the average claims rate for each group.</li>
+<li><code>claims ~ product_distribution(Poisson.(n .* logistic.(μ_i)))</code> means “each value in <code>claims</code> is a random outcome (<code>~</code>) distributed according to a corresponding Poisson distribution with <span class="math inline">\(\lambda = n \times \text{logistic}(\mu_i)\)</span>”, where <span class="math inline">\(\text{logistic}(\mu_i)\)</span> is the average claims rate for each group.</li>
 </ul></li>
 </ul>
-<div class="cell" data-execution_count="1" id="12">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb8-1"><a aria-hidden="true" href="#cb8-1" tabindex="-1"></a><span class="pp">@model</span> <span class="kw">function</span> <span class="fu">model_poisson</span>(data, claims)</span>
-<span id="cb8-2"><a aria-hidden="true" href="#cb8-2" tabindex="-1"></a>    <span class="co"># hyperparameter that informs the prior for each group</span></span>
+<div class="cell" data-execution_count="1" id="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb8-1"><a aria-hidden="true" href="#cb8-1" tabindex="-1"></a><span class="pp">@model</span> <span class="kw">function</span> <span class="fu">model_poisson</span>(n, claims)</span>
+<span id="cb8-2"><a aria-hidden="true" href="#cb8-2" tabindex="-1"></a>    <span class="co"># hyperparameters that inform the prior for each group</span></span>
 <span id="cb8-3"><a aria-hidden="true" href="#cb8-3" tabindex="-1"></a>    μ <span class="op">~</span> <span class="fu">Normal</span>(<span class="op">-</span><span class="fl">2</span>, <span class="fl">4</span>)</span>
 <span id="cb8-4"><a aria-hidden="true" href="#cb8-4" tabindex="-1"></a>    σ <span class="op">~</span> <span class="fu">Exponential</span>(<span class="fl">0.25</span>)</span>
 <span id="cb8-5"><a aria-hidden="true" href="#cb8-5" tabindex="-1"></a></span>
 <span id="cb8-6"><a aria-hidden="true" href="#cb8-6" tabindex="-1"></a>    <span class="co"># the random variable representing the average claim rate for each group</span></span>
-<span id="cb8-7"><a aria-hidden="true" href="#cb8-7" tabindex="-1"></a>    <span class="co"># filldist creates a set of random variable without needing to list out each one</span></span>
-<span id="cb8-8"><a aria-hidden="true" href="#cb8-8" tabindex="-1"></a>    μ_i <span class="op">~</span> <span class="fu">filldist</span>(<span class="fu">Normal</span>(μ, σ), <span class="fu">length</span>(<span class="fu">unique</span>(data.Blind_Model)))</span>
+<span id="cb8-7"><a aria-hidden="true" href="#cb8-7" tabindex="-1"></a>    <span class="co"># filldist creates a set of random variables without needing to list out each one</span></span>
+<span id="cb8-8"><a aria-hidden="true" href="#cb8-8" tabindex="-1"></a>    μ_i <span class="op">~</span> <span class="fu">filldist</span>(<span class="fu">Normal</span>(μ, σ), <span class="fu">length</span>(n))</span>
 <span id="cb8-9"><a aria-hidden="true" href="#cb8-9" tabindex="-1"></a></span>
-<span id="cb8-10"><a aria-hidden="true" href="#cb8-10" tabindex="-1"></a>    <span class="co"># use the poisson appproximation to the binomial claim outcome with a</span></span>
-<span id="cb8-11"><a aria-hidden="true" href="#cb8-11" tabindex="-1"></a>    <span class="co"># logisitc link function to keep the probability between 0 and 1</span></span>
-<span id="cb8-12"><a aria-hidden="true" href="#cb8-12" tabindex="-1"></a>    claims <span class="op">~</span> <span class="fu">product_distribution</span>(<span class="fu">Poisson</span>.(data.n <span class="op">.*</span> <span class="fu">logistic</span>.(μ_i)))</span>
+<span id="cb8-10"><a aria-hidden="true" href="#cb8-10" tabindex="-1"></a>    <span class="co"># use the Poisson approximation to the binomial claim outcome with a</span></span>
+<span id="cb8-11"><a aria-hidden="true" href="#cb8-11" tabindex="-1"></a>    <span class="co"># logistic link function to keep the probability between 0 and 1</span></span>
+<span id="cb8-12"><a aria-hidden="true" href="#cb8-12" tabindex="-1"></a>    claims <span class="op">~</span> <span class="fu">product_distribution</span>(<span class="fu">Poisson</span>.(n <span class="op">.*</span> <span class="fu">logistic</span>.(μ_i)))</span>
 <span id="cb8-13"><a aria-hidden="true" href="#cb8-13" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>model_poisson (generic function with 2 methods)</code></pre>
 </div>
-</div>
-<p>Here’s what the prior distribution of claims looks like… and peeking ahead to what the posterior for a single group of claims looks like. See how even though our posterior was very wide (favoring small claims rates), it was dominated by the data to create a very narrow posterior average claims rate.</p>
-<p>The model is combined with the data and <a href="https://turing.ml/stable/">Turing.jl</a> is used to computationally arrive at the posterior distribution for the parameters in the statistical model, <span class="math inline">\(\mu\)</span>, <span class="math inline">\(\mu_i\)</span>, and <span class="math inline">\(\sigma\)</span>.</p>
-<div class="cell" data-execution_count="1" id="14">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a aria-hidden="true" href="#cb10-1" tabindex="-1"></a>mp <span class="op">=</span> <span class="kw">let</span></span>
-<span id="cb10-2"><a aria-hidden="true" href="#cb10-2" tabindex="-1"></a>    <span class="co"># combine the different years in the training set</span></span>
-<span id="cb10-3"><a aria-hidden="true" href="#cb10-3" tabindex="-1"></a>    condensed <span class="op">=</span> <span class="pp">@chain</span> train <span class="cf">begin</span></span>
-<span id="cb10-4"><a aria-hidden="true" href="#cb10-4" tabindex="-1"></a>        <span class="fu">groupby</span>(<span class="op">:</span>Blind_Model)</span>
-<span id="cb10-5"><a aria-hidden="true" href="#cb10-5" tabindex="-1"></a>        <span class="pp">@combine</span> <span class="cf">begin</span></span>
-<span id="cb10-6"><a aria-hidden="true" href="#cb10-6" tabindex="-1"></a>            <span class="op">:</span>n <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>n)</span>
-<span id="cb10-7"><a aria-hidden="true" href="#cb10-7" tabindex="-1"></a>            <span class="op">:</span>claims <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>claims)</span>
-<span id="cb10-8"><a aria-hidden="true" href="#cb10-8" tabindex="-1"></a>        <span class="cf">end</span></span>
-<span id="cb10-9"><a aria-hidden="true" href="#cb10-9" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb10-10"><a aria-hidden="true" href="#cb10-10" tabindex="-1"></a>    <span class="fu">model_poisson</span>(condensed, condensed.claims)</span>
-<span id="cb10-11"><a aria-hidden="true" href="#cb10-11" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div class="ansi-escaped-output">
-<pre>DynamicPPL.Model{typeof(model_poisson), (:data, :claims), (), (), Tuple{DataFrame, Vector{Int64}}, Tuple{}, DynamicPPL.DefaultContext, false}(model_poisson, (data = <span class="ansi-bold">1238×3 DataFrame</span>
-<span class="ansi-bold">  Row </span>│<span class="ansi-bold"> Blind_Model </span><span class="ansi-bold"> n      </span><span class="ansi-bold"> claims </span>
-      │<span class="ansi-bright-black-fg"> String7     </span><span class="ansi-bright-black-fg"> Int64  </span><span class="ansi-bright-black-fg"> Int64  </span>
-──────┼─────────────────────────────
-    1 │ K.78          14058      94
-    2 │ Q.22          71401     532
-    3 │ AR.41         37587     370
-    4 │ D.20          10019      50
-    5 │ AJ.129       100824     693
-    6 │ AQ.17         86702     541
-    7 │ BW.3          75655     410
-    8 │ BW.167        42737     294
-  ⋮   │      ⋮         ⋮       ⋮
- 1232 │ BG.8              1       0
- 1233 │ CA.5              2       0
- 1234 │ J.5               2       0
- 1235 │ AQ.1              1       0
- 1236 │ AJ.96             1       0
- 1237 │ AJ.51             2       0
- 1238 │ BQ.6              2       0
-<span class="ansi-cyan-fg">                   1223 rows omitted</span>, claims = [94, 532, 370, 50, 693, 541, 410, 294, 755, 162  …  0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), NamedTuple(), DynamicPPL.DefaultContext())</pre>
-</div>
-</div>
+<p>The model is combined with the data, and <a href="https://turinglang.org/">Turing.jl</a> is used to computationally arrive at the posterior distribution for the parameters in the statistical model: <span class="math inline">\(\mu\)</span>, <span class="math inline">\(\sigma\)</span>, and the 1238 group-level <span class="math inline">\(\mu_i\)</span>.</p>
+<div class="cell" data-execution_count="1" id="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb9-1"><a aria-hidden="true" href="#cb9-1" tabindex="-1"></a>mp <span class="op">=</span> <span class="fu">model_poisson</span>(condensed.n, condensed.claims)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 </div>
 </section>
 <section class="level3" id="bayesian-posterior-sampling">
 <h3 class="anchored" data-anchor-id="bayesian-posterior-sampling">Bayesian Posterior Sampling</h3>
-<p>Here’s where recent advances in algorithms and computing power make Bayesian analyis possible. We can’t analytically compute the posterior distribution, but we can genererate <em>samples</em> from the posterior such that the frequency of the sampled result appears in proportion to the true posterior density. This uses a technique called <a href="https://en.wikipedia.org/wiki/Markov_chain_Monte_Carlo">Markov Chain Monte Carlo</a>, abbreviated MCMC. There are different algorithms in this family, and we will use one called the No-U-Turn Sampler (NUTS for short).</p>
-<p>The result of the <code>sample</code> function is a set of data containing data that is generated in proportion to the posterior distributions and we will use this data to make predictions and understand the distribution of our parameters.</p>
-<p>Run the chain:</p>
-<div class="cell" data-execution_count="1" id="16">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb11-1"><a aria-hidden="true" href="#cb11-1" tabindex="-1"></a></span>
-<span id="cb11-2"><a aria-hidden="true" href="#cb11-2" tabindex="-1"></a>cp <span class="op">=</span> MCMCChains.<span class="fu">Chains</span>(<span class="fu">sample</span>(mp, <span class="fu">NUTS</span>(), <span class="fl">500</span>; check_model<span class="op">=</span><span class="cn">false</span>)) <span class="co"># this is the line that runs the MCMC sampler</span></span>
-<span id="cb11-3"><a aria-hidden="true" href="#cb11-3" tabindex="-1"></a></span>
-<span id="cb11-4"><a aria-hidden="true" href="#cb11-4" tabindex="-1"></a><span class="co"># ╔═╡ 6b5d2186-78ac-48ae-8529-e0dcd51d0b00</span></span>
-<span id="cb11-5"><a aria-hidden="true" href="#cb11-5" tabindex="-1"></a><span class="kw">let</span></span>
-<span id="cb11-6"><a aria-hidden="true" href="#cb11-6" tabindex="-1"></a>    <span class="co"># sample from the priors before learning from any data</span></span>
-<span id="cb11-7"><a aria-hidden="true" href="#cb11-7" tabindex="-1"></a>    ch_prior <span class="op">=</span> MCMCChains.<span class="fu">Chains</span>(<span class="fu">sample</span>(mp, <span class="fu">Prior</span>(), <span class="fl">1500</span>; check_model<span class="op">=</span><span class="cn">false</span>))</span>
-<span id="cb11-8"><a aria-hidden="true" href="#cb11-8" tabindex="-1"></a></span>
-<span id="cb11-9"><a aria-hidden="true" href="#cb11-9" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>()</span>
-<span id="cb11-10"><a aria-hidden="true" href="#cb11-10" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>], title<span class="op">=</span><span class="st">"Prior distribution of expected claims rate for a group"</span>)</span>
-<span id="cb11-11"><a aria-hidden="true" href="#cb11-11" tabindex="-1"></a>    μ <span class="op">=</span> <span class="fu">vec</span>(ch_prior[<span class="st">"μ_i[1]"</span>].data)</span>
-<span id="cb11-12"><a aria-hidden="true" href="#cb11-12" tabindex="-1"></a>    <span class="fu">hist!</span>(ax, <span class="fu">logistic</span>.(μ); bins<span class="op">=</span><span class="fl">50</span>)</span>
-<span id="cb11-13"><a aria-hidden="true" href="#cb11-13" tabindex="-1"></a>    ax2 <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">2</span>, <span class="fl">1</span>], title<span class="op">=</span><span class="st">"Posterior distribution of expected claims rate for a group"</span>)</span>
-<span id="cb11-14"><a aria-hidden="true" href="#cb11-14" tabindex="-1"></a>    μ <span class="op">=</span> <span class="fu">vec</span>(cp[<span class="st">"μ_i[1]"</span>].data)</span>
-<span id="cb11-15"><a aria-hidden="true" href="#cb11-15" tabindex="-1"></a>    <span class="fu">hist!</span>(ax2, <span class="fu">logistic</span>.(μ); bins<span class="op">=</span><span class="fl">50</span>)</span>
-<span id="cb11-16"><a aria-hidden="true" href="#cb11-16" tabindex="-1"></a>    <span class="fu">linkxaxes!</span>(ax, ax2)</span>
-<span id="cb11-17"><a aria-hidden="true" href="#cb11-17" tabindex="-1"></a>    f</span>
-<span id="cb11-18"><a aria-hidden="true" href="#cb11-18" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>Here’s where recent advances in algorithms and computing power make Bayesian analysis possible. We can’t analytically compute the posterior distribution, but we can generate <em>samples</em> from the posterior such that the frequency of the sampled result appears in proportion to the true posterior density. This uses a technique called <a href="https://en.wikipedia.org/wiki/Markov_chain_Monte_Carlo">Markov Chain Monte Carlo</a>, abbreviated MCMC. There are different algorithms in this family, and we will use one called the No-U-Turn Sampler (NUTS for short).</p>
+<p>The result of the <code>sample</code> function is a set of draws generated in proportion to the posterior distributions, and we will use this data to make predictions and understand the distribution of our parameters.</p>
+<p>Run four chains of 1,000 samples each. <code>AutoMooncake()</code> asks the sampler to compute gradients with reverse-mode automatic differentiation, which is far faster than the default for a model with this many parameters:</p>
+<div class="cell" data-execution_count="1" id="18">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><a aria-hidden="true" href="#cb10-1" tabindex="-1"></a><span class="co"># this is the line that runs the MCMC sampler</span></span>
+<span id="cb10-2"><a aria-hidden="true" href="#cb10-2" tabindex="-1"></a>cp <span class="op">=</span> <span class="fu">sample</span>(<span class="fu">Xoshiro</span>(<span class="fl">1082</span>), mp, <span class="fu">NUTS</span>(; adtype<span class="op">=</span><span class="fu">AutoMooncake</span>()), <span class="fu">MCMCThreads</span>(), <span class="fl">1000</span>, <span class="fl">4</span>; progress<span class="op">=</span><span class="cn">false</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</div>
+<p>A quick check on the two hyperparameters before using the results:</p>
+<div class="cell" data-execution_count="1" id="20">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb11-1"><a aria-hidden="true" href="#cb11-1" tabindex="-1"></a><span class="kw">let</span> hyper <span class="op">=</span> cp[[<span class="pp">@varname</span>(μ), <span class="pp">@varname</span>(σ)]], params <span class="op">=</span> (<span class="op">:</span>μ, <span class="op">:</span>σ)</span>
+<span id="cb11-2"><a aria-hidden="true" href="#cb11-2" tabindex="-1"></a>    <span class="fu">DataFrame</span>(</span>
+<span id="cb11-3"><a aria-hidden="true" href="#cb11-3" tabindex="-1"></a>        <span class="st">"Parameter"</span> <span class="op">=&gt;</span> <span class="fu">collect</span>(params),</span>
+<span id="cb11-4"><a aria-hidden="true" href="#cb11-4" tabindex="-1"></a>        <span class="st">"Posterior mean"</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="fu">mean</span>(hyper[p]), digits<span class="op">=</span><span class="fl">3</span>) for p <span class="kw">in</span> params],</span>
+<span id="cb11-5"><a aria-hidden="true" href="#cb11-5" tabindex="-1"></a>        <span class="st">"Std. dev."</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="fu">std</span>(hyper[p]), digits<span class="op">=</span><span class="fl">3</span>) for p <span class="kw">in</span> params],</span>
+<span id="cb11-6"><a aria-hidden="true" href="#cb11-6" tabindex="-1"></a>        <span class="st">"Effective sample size"</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="dt">Int</span>, <span class="fu">ess</span>(hyper)[p]) for p <span class="kw">in</span> params],</span>
+<span id="cb11-7"><a aria-hidden="true" href="#cb11-7" tabindex="-1"></a>        <span class="st">"R-hat"</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="fu">rhat</span>(hyper)[p], digits<span class="op">=</span><span class="fl">3</span>) for p <span class="kw">in</span> params],</span>
+<span id="cb11-8"><a aria-hidden="true" href="#cb11-8" tabindex="-1"></a>    )</span>
+<span id="cb11-9"><a aria-hidden="true" href="#cb11-9" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div><div style="float: left;"><span>2×5 DataFrame</span></div><div style="clear: both;"></div></div><div class="data-frame" style="overflow-x: scroll;">
+<div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table class="data-frame caption-top table table-sm table-striped small">
+<thead>
+<tr class="columnLabelRow header">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;">Row</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Parameter</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Posterior mean</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Std. dev.</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Effective sample size</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">R-hat</th>
+</tr>
+<tr class="columnLabelRow even">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;"></th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Symbol">Symbol</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
+</tr>
+</thead>
+<tbody>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">1</td>
+<td style="text-align: left;">μ</td>
+<td style="text-align: right;">-5.078</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">1323</td>
+<td style="text-align: right;">1.002</td>
+</tr>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">2</td>
+<td style="text-align: left;">σ</td>
+<td style="text-align: right;">0.253</td>
+<td style="text-align: right;">0.012</td>
+<td style="text-align: right;">606</td>
+<td style="text-align: right;">1.006</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+</div>
+<p>The four chains agree with one another (R-hat near 1), and the 4,000 draws carry the information of several hundred or more independent samples. The posterior mean of <span class="math inline">\(\mu\)</span> corresponds to a typical group claims rate of about 0.62%.</p>
+<p>For the rest of the post we work with the sampled claims <em>rates</em>, arranged with one row per group and one column per posterior sample:</p>
+<div class="cell" data-execution_count="1" id="22">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a aria-hidden="true" href="#cb12-1" tabindex="-1"></a>rate_draws <span class="op">=</span> <span class="fu">logistic</span>.(<span class="fu">stack</span>(<span class="fu">vec</span>(cp[<span class="pp">@varname</span>(μ_i)])))</span>
+<span id="cb12-2"><a aria-hidden="true" href="#cb12-2" tabindex="-1"></a><span class="fu">size</span>(rate_draws)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<pre><code>(1238, 4000)</code></pre>
+</div>
+</div>
+<p>FIG. 01 shows what the prior distribution of the claims rate looks like for a single group, next to the posterior for that same group. See how even though our prior was very wide (favoring small claims rates), it was dominated by the data to create a very narrow posterior average claims rate.</p>
+<div class="cell" data-execution_count="1" id="24">
+<details class="code-fold">
+<summary>FIG. 01 plotting code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a aria-hidden="true" href="#cb14-1" tabindex="-1"></a><span class="kw">let</span></span>
+<span id="cb14-2"><a aria-hidden="true" href="#cb14-2" tabindex="-1"></a>    <span class="co"># sample from the priors before learning from any data</span></span>
+<span id="cb14-3"><a aria-hidden="true" href="#cb14-3" tabindex="-1"></a>    ch_prior <span class="op">=</span> <span class="fu">sample</span>(<span class="fu">Xoshiro</span>(<span class="fl">1082</span>), mp, <span class="fu">Prior</span>(), <span class="fl">4000</span>; progress<span class="op">=</span><span class="cn">false</span>)</span>
+<span id="cb14-4"><a aria-hidden="true" href="#cb14-4" tabindex="-1"></a>    prior <span class="op">=</span> <span class="fu">logistic</span>.(<span class="fu">vec</span>(ch_prior[<span class="pp">@varname</span>(μ_i[<span class="fl">1</span>])]))</span>
+<span id="cb14-5"><a aria-hidden="true" href="#cb14-5" tabindex="-1"></a>    posterior <span class="op">=</span> rate_draws[<span class="fl">1</span>, <span class="op">:</span>]</span>
+<span id="cb14-6"><a aria-hidden="true" href="#cb14-6" tabindex="-1"></a></span>
+<span id="cb14-7"><a aria-hidden="true" href="#cb14-7" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size<span class="op">=</span>(<span class="fl">720</span>, <span class="fl">480</span>))</span>
+<span id="cb14-8"><a aria-hidden="true" href="#cb14-8" tabindex="-1"></a>    <span class="fu">Label</span>(</span>
+<span id="cb14-9"><a aria-hidden="true" href="#cb14-9" tabindex="-1"></a>        f[<span class="fl">0</span>, <span class="fl">1</span>], <span class="st">"FIG. 01 — PRIOR VS POSTERIOR CLAIMS RATE FOR ONE VEHICLE GROUP"</span>;</span>
+<span id="cb14-10"><a aria-hidden="true" href="#cb14-10" tabindex="-1"></a>        font<span class="op">=:</span>bold, halign<span class="op">=:</span>left, tellwidth<span class="op">=</span><span class="cn">false</span></span>
+<span id="cb14-11"><a aria-hidden="true" href="#cb14-11" tabindex="-1"></a>    )</span>
+<span id="cb14-12"><a aria-hidden="true" href="#cb14-12" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>]; title<span class="op">=</span><span class="st">"Prior"</span>, ylabel<span class="op">=</span><span class="st">"samples"</span>)</span>
+<span id="cb14-13"><a aria-hidden="true" href="#cb14-13" tabindex="-1"></a>    <span class="fu">hist!</span>(ax, prior; bins<span class="op">=</span><span class="fu">range</span>(<span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">101</span>))</span>
+<span id="cb14-14"><a aria-hidden="true" href="#cb14-14" tabindex="-1"></a>    ax2 <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">2</span>, <span class="fl">1</span>]; title<span class="op">=</span><span class="st">"Posterior"</span>, xlabel<span class="op">=</span><span class="st">"expected claims rate"</span>, ylabel<span class="op">=</span><span class="st">"samples"</span>)</span>
+<span id="cb14-15"><a aria-hidden="true" href="#cb14-15" tabindex="-1"></a>    <span class="fu">hist!</span>(ax2, posterior; bins<span class="op">=</span><span class="fu">range</span>(<span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">101</span>), color<span class="op">=</span>CF_BLUE)</span>
+<span id="cb14-16"><a aria-hidden="true" href="#cb14-16" tabindex="-1"></a>    <span class="fu">linkxaxes!</span>(ax, ax2)</span>
+<span id="cb14-17"><a aria-hidden="true" href="#cb14-17" tabindex="-1"></a>    <span class="fu">hidexdecorations!</span>(ax; grid<span class="op">=</span><span class="cn">false</span>, ticks<span class="op">=</span><span class="cn">false</span>)</span>
+<span id="cb14-18"><a aria-hidden="true" href="#cb14-18" tabindex="-1"></a>    f</span>
+<span id="cb14-19"><a aria-hidden="true" href="#cb14-19" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-display" data-execution_count="1">
 <div>
 <figure class="figure">
-<p><img alt="Prior and posterior distributions of the expected claims rate for a vehicle group." class="img-fluid figure-img" decoding="async" height="450" loading="eager" src="index_files/figure-html/cell-9-output-1.svg" width="600"/></p>
+<p><img alt="Prior and posterior distributions of the expected claims rate for a vehicle group." class="img-fluid figure-img" decoding="async" height="480" loading="eager" src="index_files/figure-html/cell-13-output-1.svg" width="720"/></p>
 </figure>
 </div>
 </div>
@@ -507,51 +627,50 @@ P(A\mid B) = \frac{P(B \mid A) P(A)}{P(B)}
 </section>
 <section class="level3" id="visualizing-the-posterior-density">
 <h3 class="anchored" data-anchor-id="visualizing-the-posterior-density">Visualizing the Posterior Density</h3>
-<p>This is a plot of the posterior density for all of the many, many <span class="math inline">\(\mu\)</span> parameters in our model. The black line shows the distribution which comes from our hyperparameters μ and σ. In the event of coming across a new group of interest (in our case, a new make of car), this is the prior distribution for the expected claims rate. The model has learned this from the data itself, and serves to regularize predictions.</p>
-<div class="cell" data-execution_count="1" id="18">
+<p>FIG. 02 is a plot of the posterior density for all of the many, many <span class="math inline">\(\mu_i\)</span> parameters in our model. The dark line shows the distribution which comes from our hyperparameters <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\sigma\)</span>. In the event of coming across a new group of interest (in our case, a new model of car), this is the prior distribution for the expected claims rate. The model has learned this from the data itself, and it serves to regularize predictions.</p>
+<div class="cell" data-execution_count="1" id="26">
 <details class="code-fold">
-<summary>Utilitiy Function to Plot the Posterior</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"><a aria-hidden="true" href="#cb12-1" tabindex="-1"></a><span class="st">"""</span></span>
-<span id="cb12-2"><a aria-hidden="true" href="#cb12-2" tabindex="-1"></a><span class="st">    dplot(chain,parameter_string)</span></span>
-<span id="cb12-3"><a aria-hidden="true" href="#cb12-3" tabindex="-1"></a></span>
-<span id="cb12-4"><a aria-hidden="true" href="#cb12-4" tabindex="-1"></a><span class="st">plot the posterior density for model parameters matching the given string.</span></span>
-<span id="cb12-5"><a aria-hidden="true" href="#cb12-5" tabindex="-1"></a><span class="st">"""</span></span>
-<span id="cb12-6"><a aria-hidden="true" href="#cb12-6" tabindex="-1"></a><span class="kw">function</span> <span class="fu">dplot</span>(ch, param_string)</span>
-<span id="cb12-7"><a aria-hidden="true" href="#cb12-7" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>()</span>
-<span id="cb12-8"><a aria-hidden="true" href="#cb12-8" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>])</span>
-<span id="cb12-9"><a aria-hidden="true" href="#cb12-9" tabindex="-1"></a></span>
-<span id="cb12-10"><a aria-hidden="true" href="#cb12-10" tabindex="-1"></a>    <span class="co"># plot each group posterior</span></span>
-<span id="cb12-11"><a aria-hidden="true" href="#cb12-11" tabindex="-1"></a>    <span class="cf">for</span> (ind, param) <span class="kw">in</span> <span class="fu">enumerate</span>(ch.name_map.parameters)</span>
-<span id="cb12-12"><a aria-hidden="true" href="#cb12-12" tabindex="-1"></a>        <span class="cf">if</span> <span class="fu">contains</span>(<span class="fu">string</span>(param), param_string)</span>
-<span id="cb12-13"><a aria-hidden="true" href="#cb12-13" tabindex="-1"></a>            v <span class="op">=</span> <span class="fu">vec</span>(<span class="fu">getindex</span>(ch, param).data)</span>
-<span id="cb12-14"><a aria-hidden="true" href="#cb12-14" tabindex="-1"></a>            <span class="fu">density!</span>(</span>
-<span id="cb12-15"><a aria-hidden="true" href="#cb12-15" tabindex="-1"></a>                ax, <span class="fu">logistic</span>.(v), color<span class="op">=</span>(<span class="op">:</span>red, <span class="fl">0.0</span>),</span>
-<span id="cb12-16"><a aria-hidden="true" href="#cb12-16" tabindex="-1"></a>                strokecolor<span class="op">=</span>(<span class="op">:</span>red, <span class="fl">0.3</span>), strokewidth<span class="op">=</span><span class="fl">1</span>, strokearound<span class="op">=</span><span class="cn">false</span>, label<span class="op">=</span><span class="st">"Individual group posterior"</span></span>
-<span id="cb12-17"><a aria-hidden="true" href="#cb12-17" tabindex="-1"></a>            )</span>
-<span id="cb12-18"><a aria-hidden="true" href="#cb12-18" tabindex="-1"></a>        <span class="cf">end</span></span>
-<span id="cb12-19"><a aria-hidden="true" href="#cb12-19" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb12-20"><a aria-hidden="true" href="#cb12-20" tabindex="-1"></a></span>
-<span id="cb12-21"><a aria-hidden="true" href="#cb12-21" tabindex="-1"></a>    <span class="co"># Plot hyperparameters</span></span>
-<span id="cb12-22"><a aria-hidden="true" href="#cb12-22" tabindex="-1"></a>    hyper_mean <span class="op">=</span> <span class="fu">mean</span>(<span class="fu">getindex</span>(ch, <span class="op">:</span>μ).data)</span>
-<span id="cb12-23"><a aria-hidden="true" href="#cb12-23" tabindex="-1"></a>    hyper_sigma <span class="op">=</span> <span class="fu">mean</span>(<span class="fu">getindex</span>(ch, <span class="op">:</span>σ).data)</span>
-<span id="cb12-24"><a aria-hidden="true" href="#cb12-24" tabindex="-1"></a>    d <span class="op">=</span> <span class="fu">density!</span>(</span>
-<span id="cb12-25"><a aria-hidden="true" href="#cb12-25" tabindex="-1"></a>        ax, <span class="fu">logistic</span>.(<span class="fu">rand</span>(<span class="fu">Normal</span>(hyper_mean, hyper_sigma), <span class="fl">1000</span>)), color<span class="op">=</span>(<span class="op">:</span>black, <span class="fl">0.0</span>),</span>
-<span id="cb12-26"><a aria-hidden="true" href="#cb12-26" tabindex="-1"></a>        strokecolor<span class="op">=</span>(<span class="op">:</span>black, <span class="fl">0.3</span>), strokewidth<span class="op">=</span><span class="fl">3</span>, strokearound<span class="op">=</span><span class="cn">false</span>, label<span class="op">=</span><span class="st">"Hyper-parameter distribution"</span></span>
-<span id="cb12-27"><a aria-hidden="true" href="#cb12-27" tabindex="-1"></a>    )</span>
-<span id="cb12-28"><a aria-hidden="true" href="#cb12-28" tabindex="-1"></a></span>
-<span id="cb12-29"><a aria-hidden="true" href="#cb12-29" tabindex="-1"></a></span>
-<span id="cb12-30"><a aria-hidden="true" href="#cb12-30" tabindex="-1"></a>    <span class="fu">xlims!</span>(<span class="fl">0.0</span>, <span class="fl">0.03</span>)</span>
-<span id="cb12-31"><a aria-hidden="true" href="#cb12-31" tabindex="-1"></a>    <span class="fu">hideydecorations!</span>(ax)</span>
-<span id="cb12-32"><a aria-hidden="true" href="#cb12-32" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax, unique<span class="op">=</span><span class="cn">true</span>)</span>
-<span id="cb12-33"><a aria-hidden="true" href="#cb12-33" tabindex="-1"></a>    <span class="cf">return</span> f</span>
-<span id="cb12-34"><a aria-hidden="true" href="#cb12-34" tabindex="-1"></a><span class="kw">end</span></span>
-<span id="cb12-35"><a aria-hidden="true" href="#cb12-35" tabindex="-1"></a></span>
-<span id="cb12-36"><a aria-hidden="true" href="#cb12-36" tabindex="-1"></a><span class="fu">dplot</span>(cp, <span class="st">"μ"</span>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<summary>FIG. 02 plotting code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb15-1"><a aria-hidden="true" href="#cb15-1" tabindex="-1"></a><span class="kw">let</span></span>
+<span id="cb15-2"><a aria-hidden="true" href="#cb15-2" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size<span class="op">=</span>(<span class="fl">720</span>, <span class="fl">460</span>))</span>
+<span id="cb15-3"><a aria-hidden="true" href="#cb15-3" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(</span>
+<span id="cb15-4"><a aria-hidden="true" href="#cb15-4" tabindex="-1"></a>        f[<span class="fl">1</span>, <span class="fl">1</span>];</span>
+<span id="cb15-5"><a aria-hidden="true" href="#cb15-5" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"FIG. 02 — POSTERIOR CLAIMS RATE BY VEHICLE GROUP"</span>,</span>
+<span id="cb15-6"><a aria-hidden="true" href="#cb15-6" tabindex="-1"></a>        xlabel<span class="op">=</span><span class="st">"expected claims rate"</span>, ylabel<span class="op">=</span><span class="st">"posterior density"</span></span>
+<span id="cb15-7"><a aria-hidden="true" href="#cb15-7" tabindex="-1"></a>    )</span>
+<span id="cb15-8"><a aria-hidden="true" href="#cb15-8" tabindex="-1"></a></span>
+<span id="cb15-9"><a aria-hidden="true" href="#cb15-9" tabindex="-1"></a>    <span class="co"># each group's posterior density, drawn as a single rasterized layer</span></span>
+<span id="cb15-10"><a aria-hidden="true" href="#cb15-10" tabindex="-1"></a>    <span class="co"># (over a thousand curves would otherwise make for a very heavy SVG)</span></span>
+<span id="cb15-11"><a aria-hidden="true" href="#cb15-11" tabindex="-1"></a>    xs, ys <span class="op">=</span> <span class="dt">Float64</span>[], <span class="dt">Float64</span>[]</span>
+<span id="cb15-12"><a aria-hidden="true" href="#cb15-12" tabindex="-1"></a>    <span class="cf">for</span> group <span class="kw">in</span> <span class="fu">eachrow</span>(rate_draws)</span>
+<span id="cb15-13"><a aria-hidden="true" href="#cb15-13" tabindex="-1"></a>        k <span class="op">=</span> <span class="fu">kde</span>(group; npoints<span class="op">=</span><span class="fl">128</span>)</span>
+<span id="cb15-14"><a aria-hidden="true" href="#cb15-14" tabindex="-1"></a>        <span class="fu">append!</span>(xs, k.x, <span class="cn">NaN</span>)</span>
+<span id="cb15-15"><a aria-hidden="true" href="#cb15-15" tabindex="-1"></a>        <span class="fu">append!</span>(ys, k.density, <span class="cn">NaN</span>)</span>
+<span id="cb15-16"><a aria-hidden="true" href="#cb15-16" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb15-17"><a aria-hidden="true" href="#cb15-17" tabindex="-1"></a>    <span class="fu">lines!</span>(</span>
+<span id="cb15-18"><a aria-hidden="true" href="#cb15-18" tabindex="-1"></a>        ax, xs, ys;</span>
+<span id="cb15-19"><a aria-hidden="true" href="#cb15-19" tabindex="-1"></a>        color<span class="op">=</span>(CF_RED, <span class="fl">0.2</span>), linewidth<span class="op">=</span><span class="fl">0.75</span>, rasterize<span class="op">=</span><span class="fl">2</span>, label<span class="op">=</span><span class="st">"Individual group posterior"</span></span>
+<span id="cb15-20"><a aria-hidden="true" href="#cb15-20" tabindex="-1"></a>    )</span>
+<span id="cb15-21"><a aria-hidden="true" href="#cb15-21" tabindex="-1"></a></span>
+<span id="cb15-22"><a aria-hidden="true" href="#cb15-22" tabindex="-1"></a>    <span class="co"># the population distribution implied by the posterior mean of the hyperparameters:</span></span>
+<span id="cb15-23"><a aria-hidden="true" href="#cb15-23" tabindex="-1"></a>    <span class="co"># a Normal(μ, σ) on the logit scale, transformed to the claims-rate scale</span></span>
+<span id="cb15-24"><a aria-hidden="true" href="#cb15-24" tabindex="-1"></a>    population <span class="op">=</span> <span class="fu">Normal</span>(<span class="fu">mean</span>(cp[<span class="op">:</span>μ]), <span class="fu">mean</span>(cp[<span class="op">:</span>σ]))</span>
+<span id="cb15-25"><a aria-hidden="true" href="#cb15-25" tabindex="-1"></a>    p <span class="op">=</span> <span class="fu">range</span>(<span class="fl">1e-4</span>, <span class="fl">0.02</span>, <span class="fl">600</span>)</span>
+<span id="cb15-26"><a aria-hidden="true" href="#cb15-26" tabindex="-1"></a>    <span class="fu">lines!</span>(</span>
+<span id="cb15-27"><a aria-hidden="true" href="#cb15-27" tabindex="-1"></a>        ax, p, <span class="fu">pdf</span>.(population, <span class="fu">logit</span>.(p)) <span class="op">./</span> (p <span class="op">.*</span> (<span class="fl">1</span> <span class="op">.-</span> p));</span>
+<span id="cb15-28"><a aria-hidden="true" href="#cb15-28" tabindex="-1"></a>        color<span class="op">=</span>CF_INK, linewidth<span class="op">=</span><span class="fl">3</span>, label<span class="op">=</span><span class="st">"Population distribution"</span></span>
+<span id="cb15-29"><a aria-hidden="true" href="#cb15-29" tabindex="-1"></a>    )</span>
+<span id="cb15-30"><a aria-hidden="true" href="#cb15-30" tabindex="-1"></a></span>
+<span id="cb15-31"><a aria-hidden="true" href="#cb15-31" tabindex="-1"></a>    <span class="fu">xlims!</span>(ax, <span class="fl">0.0</span>, <span class="fl">0.02</span>)</span>
+<span id="cb15-32"><a aria-hidden="true" href="#cb15-32" tabindex="-1"></a>    <span class="fu">hideydecorations!</span>(ax; label<span class="op">=</span><span class="cn">false</span>)</span>
+<span id="cb15-33"><a aria-hidden="true" href="#cb15-33" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax; position<span class="op">=:</span>rt)</span>
+<span id="cb15-34"><a aria-hidden="true" href="#cb15-34" tabindex="-1"></a>    f</span>
+<span id="cb15-35"><a aria-hidden="true" href="#cb15-35" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-display" data-execution_count="1">
 <div>
 <figure class="figure">
-<p><img alt="Posterior claims-rate densities for individual groups alongside the population hyperparameter distribution." class="img-fluid figure-img" decoding="async" height="450" loading="lazy" src="index_files/figure-html/cell-10-output-1.svg" width="600"/></p>
+<p><img alt="Posterior claims-rate densities for individual groups alongside the population hyperparameter distribution." class="img-fluid figure-img" decoding="async" height="460" loading="lazy" src="index_files/figure-html/cell-14-output-1.svg" width="720"/></p>
 </figure>
 </div>
 </div>
@@ -562,784 +681,269 @@ P(A\mid B) = \frac{P(B \mid A) P(A)}{P(B)}
 <h2 class="anchored" data-anchor-id="predictions-and-results">Predictions and Results</h2>
 <p>Here we compare four predictive models:</p>
 <ol type="1">
-<li>Naive, where the predicted rate for the 2007 year is the average of each groups’ for 2005-2006</li>
-<li>Limited Fluctuation Overall, where the “prior” in the LFC formula is the overall mean claim rate for 2005-2006</li>
-<li>Limited Fluctuation Year-by-Year where the “prior” in the LFC formula is the claim rate for the ith group in 2005 and updated using 2006 claim rates.</li>
-<li>Bayesian approach where the predicted claim rate is based on the bayesian model discussed above.</li>
+<li>Naive, where the predicted rate for the 2007 year is each group’s average for 2005–2006</li>
+<li>Limited Fluctuation Overall, where the “prior” in the LFC formula is the overall mean claim rate for 2005–2006</li>
+<li>Limited Fluctuation Year-by-Year, where the “prior” in the LFC formula is the claim rate for the <span class="math inline">\(i\)</span>th group in 2005, updated using 2006 claim rates</li>
+<li>Bayesian, where the predicted claim rate is the posterior mean from the Bayesian model discussed above</li>
 </ol>
 <section class="level3" id="predictions">
 <h3 class="anchored" data-anchor-id="predictions">Predictions</h3>
-</section>
-<section class="level3" id="bayesian-approach-has-lower-error">
-<h3 class="anchored" data-anchor-id="bayesian-approach-has-lower-error">Bayesian approach has lower error</h3>
-<p>Looking at the accumulated absolute error, the bayesian approach has about 16% lower error than the Limited Fluctuation approaches.</p>
-</section>
-<section class="level3" id="total-actual-to-expected">
-<h3 class="anchored" data-anchor-id="total-actual-to-expected">Total Actual to Expected</h3>
-<p>Here, offsetting errors happen to make the naive and LF year-by-year (the latter is a good proxy for the former) such that their total A/E is better than the Bayesian approach.</p>
-<p>Given the lower error of the Bayesian approach, one would expect that over multiple years that it would produce more accurate predictions than the alternative methods.</p>
-</section>
-</section>
-<section class="level2" id="conclusion">
-<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
-<p>This notebook shows that the Bayesian approach results in claims predictions with less total predictive error than the limited fluctuation method.</p>
-<section class="level3" id="further-thoughts">
-<h3 class="anchored" data-anchor-id="further-thoughts">Further thoughts</h3>
-<p>The Bayesian approach could be extended to improve its accuracy even further:</p>
-<ul>
-<li>Using vehicle make data to add more hierarchical structure to the statistical model. For example, one may observe that Porsches experience crashes at a higher rate than Volvos. LFC cannot embed that sort of overlapping hierarchy into its framework.</li>
-<li>The Bayesian hyperparameter provides a framework to think about “unseen” make-model combinations</li>
-</ul>
-</section>
-<section class="level3" id="downsides-to-the-bayesian-approach">
-<h3 class="anchored" data-anchor-id="downsides-to-the-bayesian-approach">Downsides to the Bayesian approach</h3>
-<ul>
-<li>Computationally intensive. Complex <code>@models</code> can take very long time to run (many hours), compared to relatively quick frequentest methods like maximum likelihood estimation.</li>
-</ul>
-</section>
-<section class="level3" id="further-reading">
-<h3 class="anchored" data-anchor-id="further-reading">Further Reading</h3>
-<p>If this notebook has piqued your interest in Bayesian techniques, the following books are recommended learning resources (from easiest to most difficult):</p>
-<ul>
-<li>Statistical Rethinking
-<ul>
-<li>See also <a href="https://github.com/StatisticalRethinkingJulia/StatisticalRethinking.jl">StatisticalRethinking.jl</a> for Julia implementations of all of the book’s code and utility functions</li>
-</ul></li>
-<li>Bayes Rules!</li>
-<li>Bayeisan Data Analysis</li>
-</ul>
-</section>
-</section>
-<section class="level2" id="appendices">
-<h2 class="anchored" data-anchor-id="appendices">Appendices</h2>
-<p>Additional legwork to get the alternate limited fluctuation approach data:</p>
-<div class="cell" data-execution_count="1" id="20">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb13-1"><a aria-hidden="true" href="#cb13-1" tabindex="-1"></a><span class="co"># An alternate approach to LFC where the first year becomes the prior, adjusted by data from the seonc year.</span></span>
-<span id="cb13-2"><a aria-hidden="true" href="#cb13-2" tabindex="-1"></a>LF2 <span class="op">=</span> <span class="kw">let</span></span>
-<span id="cb13-3"><a aria-hidden="true" href="#cb13-3" tabindex="-1"></a>    <span class="co"># split dataset by year and recombine</span></span>
-<span id="cb13-4"><a aria-hidden="true" href="#cb13-4" tabindex="-1"></a>    df2005 <span class="op">=</span> <span class="pp">@subset</span>(train, <span class="op">:</span>Calendar_Year <span class="op">.==</span> <span class="fl">2005</span>)</span>
-<span id="cb13-5"><a aria-hidden="true" href="#cb13-5" tabindex="-1"></a>    df2006 <span class="op">=</span> <span class="pp">@subset</span>(train, <span class="op">:</span>Calendar_Year <span class="op">.==</span> <span class="fl">2006</span>)</span>
-<span id="cb13-6"><a aria-hidden="true" href="#cb13-6" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">outerjoin</span>(df2005, df2006, on<span class="op">=:</span>Blind_Model, renamecols<span class="op">=</span><span class="st">"_2005"</span> <span class="op">=&gt;</span> <span class="st">"_2006"</span>)</span>
-<span id="cb13-7"><a aria-hidden="true" href="#cb13-7" tabindex="-1"></a></span>
-<span id="cb13-8"><a aria-hidden="true" href="#cb13-8" tabindex="-1"></a>    <span class="co"># use 2005 actuals as LFC prior, and the overall mean if model is missing</span></span>
-<span id="cb13-9"><a aria-hidden="true" href="#cb13-9" tabindex="-1"></a>    μ_2005 <span class="op">=</span> <span class="fu">sum</span>(<span class="fu">skipmissing</span>(df.claims_2005)) <span class="op">/</span> <span class="fu">sum</span>(<span class="fu">skipmissing</span>(df.n_2005))</span>
-<span id="cb13-10"><a aria-hidden="true" href="#cb13-10" tabindex="-1"></a>    df.assumed <span class="op">=</span> <span class="fu">coalesce</span>.(df.p_observed_2005, μ_2005)</span>
-<span id="cb13-11"><a aria-hidden="true" href="#cb13-11" tabindex="-1"></a></span>
-<span id="cb13-12"><a aria-hidden="true" href="#cb13-12" tabindex="-1"></a>    df.LF2_Z <span class="op">=</span> <span class="fu">min</span>.(<span class="fl">1</span>, .<span class="fu">√</span>(<span class="fu">coalesce</span>.(df.claims_2006, <span class="fl">0.0</span>) <span class="op">./</span> LC_full_credibility))</span>
-<span id="cb13-13"><a aria-hidden="true" href="#cb13-13" tabindex="-1"></a>    df.LF2_μ <span class="op">=</span> <span class="kw">let</span> Z <span class="op">=</span> df.LF2_Z</span>
-<span id="cb13-14"><a aria-hidden="true" href="#cb13-14" tabindex="-1"></a>        <span class="co"># use the 2005 mean if the model not observed in 2006</span></span>
-<span id="cb13-15"><a aria-hidden="true" href="#cb13-15" tabindex="-1"></a>        Z <span class="op">.*</span> <span class="fu">coalesce</span>.(df.p_observed_2006, μ_2005) <span class="op">.+</span> (<span class="fl">1</span> <span class="op">.-</span> Z) <span class="op">.*</span> df.assumed</span>
-<span id="cb13-16"><a aria-hidden="true" href="#cb13-16" tabindex="-1"></a>    <span class="kw">end</span></span>
-<span id="cb13-17"><a aria-hidden="true" href="#cb13-17" tabindex="-1"></a>    df</span>
-<span id="cb13-18"><a aria-hidden="true" href="#cb13-18" tabindex="-1"></a><span class="kw">end</span></span>
-<span id="cb13-19"><a aria-hidden="true" href="#cb13-19" tabindex="-1"></a></span>
-<span id="cb13-20"><a aria-hidden="true" href="#cb13-20" tabindex="-1"></a>claims_summary_posterior <span class="op">=</span> <span class="kw">let</span></span>
-<span id="cb13-21"><a aria-hidden="true" href="#cb13-21" tabindex="-1"></a>    <span class="co"># combine the dataset by model</span></span>
-<span id="cb13-22"><a aria-hidden="true" href="#cb13-22" tabindex="-1"></a>    df <span class="op">=</span> <span class="pp">@chain</span> train <span class="cf">begin</span></span>
-<span id="cb13-23"><a aria-hidden="true" href="#cb13-23" tabindex="-1"></a>        <span class="fu">groupby</span>(<span class="op">:</span>Blind_Model)</span>
-<span id="cb13-24"><a aria-hidden="true" href="#cb13-24" tabindex="-1"></a>        <span class="pp">@combine</span> <span class="cf">begin</span></span>
-<span id="cb13-25"><a aria-hidden="true" href="#cb13-25" tabindex="-1"></a>            <span class="op">:</span>n <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>n)</span>
-<span id="cb13-26"><a aria-hidden="true" href="#cb13-26" tabindex="-1"></a>            <span class="op">:</span>claims <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>claims)</span>
-<span id="cb13-27"><a aria-hidden="true" href="#cb13-27" tabindex="-1"></a>        <span class="cf">end</span></span>
-<span id="cb13-28"><a aria-hidden="true" href="#cb13-28" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb13-29"><a aria-hidden="true" href="#cb13-29" tabindex="-1"></a>    pop_μ <span class="op">=</span> <span class="fu">sum</span>(df.claims) <span class="op">/</span> <span class="fu">sum</span>(df.n)</span>
-<span id="cb13-30"><a aria-hidden="true" href="#cb13-30" tabindex="-1"></a>    df[!, <span class="op">:</span>pop_μ] <span class="op">.=</span> pop_μ</span>
-<span id="cb13-31"><a aria-hidden="true" href="#cb13-31" tabindex="-1"></a></span>
-<span id="cb13-32"><a aria-hidden="true" href="#cb13-32" tabindex="-1"></a>    <span class="co">## Bayesian prediction</span></span>
-<span id="cb13-33"><a aria-hidden="true" href="#cb13-33" tabindex="-1"></a>    <span class="co"># get the mean of the posterior estimate for the ith model group</span></span>
-<span id="cb13-34"><a aria-hidden="true" href="#cb13-34" tabindex="-1"></a>    means <span class="op">=</span> <span class="fu">map</span>(<span class="fl">1</span><span class="op">:</span><span class="fu">length</span>(<span class="fu">unique</span>(df.Blind_Model))) <span class="cf">do</span> i</span>
-<span id="cb13-35"><a aria-hidden="true" href="#cb13-35" tabindex="-1"></a>        d <span class="op">=</span> <span class="fu">logistic</span>.(<span class="fu">getindex</span>(cp, <span class="fu">Symbol</span>(<span class="st">"μ_i[</span><span class="sc">$</span>i<span class="st">]"</span>)).data)</span>
-<span id="cb13-36"><a aria-hidden="true" href="#cb13-36" tabindex="-1"></a>        (est<span class="op">=</span><span class="fu">mean</span>(d), se<span class="op">=</span><span class="fu">std</span>(d))</span>
-<span id="cb13-37"><a aria-hidden="true" href="#cb13-37" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb13-38"><a aria-hidden="true" href="#cb13-38" tabindex="-1"></a></span>
-<span id="cb13-39"><a aria-hidden="true" href="#cb13-39" tabindex="-1"></a>    df.p_observed <span class="op">=</span> df.claims <span class="op">./</span> df.n</span>
-<span id="cb13-40"><a aria-hidden="true" href="#cb13-40" tabindex="-1"></a>    df.bayes_μ <span class="op">=</span> [x.est for x <span class="kw">in</span> means]</span>
-<span id="cb13-41"><a aria-hidden="true" href="#cb13-41" tabindex="-1"></a>    df.bayes_se <span class="op">=</span> [x.se for x <span class="kw">in</span> means]</span>
-<span id="cb13-42"><a aria-hidden="true" href="#cb13-42" tabindex="-1"></a></span>
-<span id="cb13-43"><a aria-hidden="true" href="#cb13-43" tabindex="-1"></a>    <span class="co">## Limited Fluctuation (square root rule)</span></span>
-<span id="cb13-44"><a aria-hidden="true" href="#cb13-44" tabindex="-1"></a>    <span class="co"># using overall population mean</span></span>
-<span id="cb13-45"><a aria-hidden="true" href="#cb13-45" tabindex="-1"></a>    <span class="co"># using the square-root rule</span></span>
-<span id="cb13-46"><a aria-hidden="true" href="#cb13-46" tabindex="-1"></a>    df.LF_Z <span class="op">=</span> <span class="fu">min</span>.(<span class="fl">1</span>, .<span class="fu">√</span>(df.claims <span class="op">./</span> LC_full_credibility))</span>
-<span id="cb13-47"><a aria-hidden="true" href="#cb13-47" tabindex="-1"></a>    df.LF_μ <span class="op">=</span> <span class="kw">let</span> Z <span class="op">=</span> df.LF_Z</span>
-<span id="cb13-48"><a aria-hidden="true" href="#cb13-48" tabindex="-1"></a>        Z <span class="op">.*</span> (df.p_observed) <span class="op">.+</span> (<span class="fl">1</span> <span class="op">.-</span> Z) <span class="op">.*</span> pop_μ</span>
-<span id="cb13-49"><a aria-hidden="true" href="#cb13-49" tabindex="-1"></a>    <span class="kw">end</span></span>
-<span id="cb13-50"><a aria-hidden="true" href="#cb13-50" tabindex="-1"></a></span>
-<span id="cb13-51"><a aria-hidden="true" href="#cb13-51" tabindex="-1"></a>    <span class="co">## Limited Fluctuation</span></span>
-<span id="cb13-52"><a aria-hidden="true" href="#cb13-52" tabindex="-1"></a>    <span class="co"># using the first year as the prior, 2nd year as new data</span></span>
-<span id="cb13-53"><a aria-hidden="true" href="#cb13-53" tabindex="-1"></a>    <span class="co"># using some additional procesing to get the LF2 dataframe, see appendix</span></span>
-<span id="cb13-54"><a aria-hidden="true" href="#cb13-54" tabindex="-1"></a>    df2005 <span class="op">=</span> <span class="pp">@subset</span>(train, <span class="op">:</span>Calendar_Year <span class="op">.==</span> <span class="fl">2005</span>)</span>
-<span id="cb13-55"><a aria-hidden="true" href="#cb13-55" tabindex="-1"></a>    dict2005 <span class="op">=</span> <span class="fu">Dict</span>(</span>
-<span id="cb13-56"><a aria-hidden="true" href="#cb13-56" tabindex="-1"></a>        model <span class="op">=&gt;</span> rate</span>
-<span id="cb13-57"><a aria-hidden="true" href="#cb13-57" tabindex="-1"></a>        <span class="cf">for</span> (model, rate) <span class="kw">in</span> <span class="fu">zip</span>(df2005.Blind_Model, df2005.p_observed)</span>
-<span id="cb13-58"><a aria-hidden="true" href="#cb13-58" tabindex="-1"></a>    )</span>
-<span id="cb13-59"><a aria-hidden="true" href="#cb13-59" tabindex="-1"></a></span>
-<span id="cb13-60"><a aria-hidden="true" href="#cb13-60" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">leftjoin</span>(df, LF2[<span class="op">:</span>, [<span class="op">:</span>Blind_Model, <span class="op">:</span>LF2_μ]], on<span class="op">=:</span>Blind_Model)</span>
-<span id="cb13-61"><a aria-hidden="true" href="#cb13-61" tabindex="-1"></a></span>
-<span id="cb13-62"><a aria-hidden="true" href="#cb13-62" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">innerjoin</span>(df, test; on<span class="op">=:</span>Blind_Model, renamecols<span class="op">=</span><span class="st">"_train"</span> <span class="op">=&gt;</span> <span class="st">"_test"</span>)</span>
-<span id="cb13-63"><a aria-hidden="true" href="#cb13-63" tabindex="-1"></a></span>
-<span id="cb13-64"><a aria-hidden="true" href="#cb13-64" tabindex="-1"></a>    <span class="co"># predictions on the test set using the predictive rates time exposures</span></span>
-<span id="cb13-65"><a aria-hidden="true" href="#cb13-65" tabindex="-1"></a>    df.pred_bayes <span class="op">=</span> df.n_test <span class="op">.*</span> df.bayes_μ_train</span>
-<span id="cb13-66"><a aria-hidden="true" href="#cb13-66" tabindex="-1"></a>    df.pred_LF <span class="op">=</span> df.n_test <span class="op">.*</span> df.LF_μ_train</span>
-<span id="cb13-67"><a aria-hidden="true" href="#cb13-67" tabindex="-1"></a>    df.pred_LF2 <span class="op">=</span> df.n_test <span class="op">.*</span> df.LF2_μ_train</span>
-<span id="cb13-68"><a aria-hidden="true" href="#cb13-68" tabindex="-1"></a>    df.pred_naive <span class="op">=</span> df.n_test <span class="op">.*</span> df.p_observed_train</span>
-<span id="cb13-69"><a aria-hidden="true" href="#cb13-69" tabindex="-1"></a></span>
-<span id="cb13-70"><a aria-hidden="true" href="#cb13-70" tabindex="-1"></a>    <span class="fu">sort!</span>(df, <span class="op">:</span>n_train, rev<span class="op">=</span><span class="cn">true</span>)</span>
-<span id="cb13-71"><a aria-hidden="true" href="#cb13-71" tabindex="-1"></a><span class="cf">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+<p>The year-by-year limited fluctuation approach takes a little additional legwork, since the two training years need to be lined up side by side:</p>
+<div class="cell" data-execution_count="1" id="28">
+<details class="code-fold">
+<summary>Limited Fluctuation Year-by-Year</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb16-1"><a aria-hidden="true" href="#cb16-1" tabindex="-1"></a><span class="co"># An alternate approach to LFC where the first year becomes the prior, adjusted by data from the second year.</span></span>
+<span id="cb16-2"><a aria-hidden="true" href="#cb16-2" tabindex="-1"></a>LF2 <span class="op">=</span> <span class="kw">let</span></span>
+<span id="cb16-3"><a aria-hidden="true" href="#cb16-3" tabindex="-1"></a>    <span class="co"># split dataset by year and recombine</span></span>
+<span id="cb16-4"><a aria-hidden="true" href="#cb16-4" tabindex="-1"></a>    df2005 <span class="op">=</span> <span class="pp">@subset</span>(train, <span class="op">:</span>Calendar_Year <span class="op">.==</span> <span class="fl">2005</span>)</span>
+<span id="cb16-5"><a aria-hidden="true" href="#cb16-5" tabindex="-1"></a>    df2006 <span class="op">=</span> <span class="pp">@subset</span>(train, <span class="op">:</span>Calendar_Year <span class="op">.==</span> <span class="fl">2006</span>)</span>
+<span id="cb16-6"><a aria-hidden="true" href="#cb16-6" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">outerjoin</span>(df2005, df2006, on<span class="op">=:</span>Blind_Model, renamecols<span class="op">=</span><span class="st">"_2005"</span> <span class="op">=&gt;</span> <span class="st">"_2006"</span>)</span>
+<span id="cb16-7"><a aria-hidden="true" href="#cb16-7" tabindex="-1"></a></span>
+<span id="cb16-8"><a aria-hidden="true" href="#cb16-8" tabindex="-1"></a>    <span class="co"># use 2005 actuals as LFC prior, and the overall mean if model is missing</span></span>
+<span id="cb16-9"><a aria-hidden="true" href="#cb16-9" tabindex="-1"></a>    μ_2005 <span class="op">=</span> <span class="fu">sum</span>(<span class="fu">skipmissing</span>(df.claims_2005)) <span class="op">/</span> <span class="fu">sum</span>(<span class="fu">skipmissing</span>(df.n_2005))</span>
+<span id="cb16-10"><a aria-hidden="true" href="#cb16-10" tabindex="-1"></a>    df.assumed <span class="op">=</span> <span class="fu">coalesce</span>.(df.p_observed_2005, μ_2005)</span>
+<span id="cb16-11"><a aria-hidden="true" href="#cb16-11" tabindex="-1"></a></span>
+<span id="cb16-12"><a aria-hidden="true" href="#cb16-12" tabindex="-1"></a>    df.LF2_Z <span class="op">=</span> <span class="fu">min</span>.(<span class="fl">1</span>, .<span class="fu">√</span>(<span class="fu">coalesce</span>.(df.claims_2006, <span class="fl">0.0</span>) <span class="op">./</span> LC_full_credibility))</span>
+<span id="cb16-13"><a aria-hidden="true" href="#cb16-13" tabindex="-1"></a>    df.LF2_μ <span class="op">=</span> <span class="kw">let</span> Z <span class="op">=</span> df.LF2_Z</span>
+<span id="cb16-14"><a aria-hidden="true" href="#cb16-14" tabindex="-1"></a>        <span class="co"># use the 2005 mean if the model not observed in 2006</span></span>
+<span id="cb16-15"><a aria-hidden="true" href="#cb16-15" tabindex="-1"></a>        Z <span class="op">.*</span> <span class="fu">coalesce</span>.(df.p_observed_2006, μ_2005) <span class="op">.+</span> (<span class="fl">1</span> <span class="op">.-</span> Z) <span class="op">.*</span> df.assumed</span>
+<span id="cb16-16"><a aria-hidden="true" href="#cb16-16" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb16-17"><a aria-hidden="true" href="#cb16-17" tabindex="-1"></a>    df</span>
+<span id="cb16-18"><a aria-hidden="true" href="#cb16-18" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Then each approach produces a predicted claims rate per group, which is multiplied by the 2007 exposures to get predicted claims:</p>
+<div class="cell" data-execution_count="1" id="30">
+<details class="code-fold">
+<summary>Predictions for each approach</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb17-1"><a aria-hidden="true" href="#cb17-1" tabindex="-1"></a>predictions <span class="op">=</span> <span class="kw">let</span></span>
+<span id="cb17-2"><a aria-hidden="true" href="#cb17-2" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">copy</span>(condensed)</span>
+<span id="cb17-3"><a aria-hidden="true" href="#cb17-3" tabindex="-1"></a>    df.p_observed <span class="op">=</span> df.claims <span class="op">./</span> df.n</span>
+<span id="cb17-4"><a aria-hidden="true" href="#cb17-4" tabindex="-1"></a></span>
+<span id="cb17-5"><a aria-hidden="true" href="#cb17-5" tabindex="-1"></a>    <span class="co">## Bayesian prediction</span></span>
+<span id="cb17-6"><a aria-hidden="true" href="#cb17-6" tabindex="-1"></a>    <span class="co"># the mean of the posterior claims rate for each group</span></span>
+<span id="cb17-7"><a aria-hidden="true" href="#cb17-7" tabindex="-1"></a>    df.bayes_μ <span class="op">=</span> <span class="fu">vec</span>(<span class="fu">mean</span>(rate_draws; dims<span class="op">=</span><span class="fl">2</span>))</span>
+<span id="cb17-8"><a aria-hidden="true" href="#cb17-8" tabindex="-1"></a></span>
+<span id="cb17-9"><a aria-hidden="true" href="#cb17-9" tabindex="-1"></a>    <span class="co">## Limited Fluctuation (square root rule)</span></span>
+<span id="cb17-10"><a aria-hidden="true" href="#cb17-10" tabindex="-1"></a>    <span class="co"># using the overall population mean as the prior</span></span>
+<span id="cb17-11"><a aria-hidden="true" href="#cb17-11" tabindex="-1"></a>    pop_μ <span class="op">=</span> <span class="fu">sum</span>(df.claims) <span class="op">/</span> <span class="fu">sum</span>(df.n)</span>
+<span id="cb17-12"><a aria-hidden="true" href="#cb17-12" tabindex="-1"></a>    df.LF_Z <span class="op">=</span> <span class="fu">min</span>.(<span class="fl">1</span>, .<span class="fu">√</span>(df.claims <span class="op">./</span> LC_full_credibility))</span>
+<span id="cb17-13"><a aria-hidden="true" href="#cb17-13" tabindex="-1"></a>    df.LF_μ <span class="op">=</span> <span class="kw">let</span> Z <span class="op">=</span> df.LF_Z</span>
+<span id="cb17-14"><a aria-hidden="true" href="#cb17-14" tabindex="-1"></a>        Z <span class="op">.*</span> df.p_observed <span class="op">.+</span> (<span class="fl">1</span> <span class="op">.-</span> Z) <span class="op">.*</span> pop_μ</span>
+<span id="cb17-15"><a aria-hidden="true" href="#cb17-15" tabindex="-1"></a>    <span class="kw">end</span></span>
+<span id="cb17-16"><a aria-hidden="true" href="#cb17-16" tabindex="-1"></a></span>
+<span id="cb17-17"><a aria-hidden="true" href="#cb17-17" tabindex="-1"></a>    <span class="co">## Limited Fluctuation</span></span>
+<span id="cb17-18"><a aria-hidden="true" href="#cb17-18" tabindex="-1"></a>    <span class="co"># using the first year as the prior, 2nd year as new data</span></span>
+<span id="cb17-19"><a aria-hidden="true" href="#cb17-19" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">leftjoin</span>(df, LF2[<span class="op">:</span>, [<span class="op">:</span>Blind_Model, <span class="op">:</span>LF2_μ]], on<span class="op">=:</span>Blind_Model)</span>
+<span id="cb17-20"><a aria-hidden="true" href="#cb17-20" tabindex="-1"></a></span>
+<span id="cb17-21"><a aria-hidden="true" href="#cb17-21" tabindex="-1"></a>    <span class="co"># keep the groups observed in both the training years and the test year</span></span>
+<span id="cb17-22"><a aria-hidden="true" href="#cb17-22" tabindex="-1"></a>    df <span class="op">=</span> <span class="fu">innerjoin</span>(df, test; on<span class="op">=:</span>Blind_Model, renamecols<span class="op">=</span><span class="st">"_train"</span> <span class="op">=&gt;</span> <span class="st">"_test"</span>)</span>
+<span id="cb17-23"><a aria-hidden="true" href="#cb17-23" tabindex="-1"></a></span>
+<span id="cb17-24"><a aria-hidden="true" href="#cb17-24" tabindex="-1"></a>    <span class="co"># predictions on the test set using the predictive rates times exposures</span></span>
+<span id="cb17-25"><a aria-hidden="true" href="#cb17-25" tabindex="-1"></a>    df.pred_bayes <span class="op">=</span> df.n_test <span class="op">.*</span> df.bayes_μ_train</span>
+<span id="cb17-26"><a aria-hidden="true" href="#cb17-26" tabindex="-1"></a>    df.pred_LF <span class="op">=</span> df.n_test <span class="op">.*</span> df.LF_μ_train</span>
+<span id="cb17-27"><a aria-hidden="true" href="#cb17-27" tabindex="-1"></a>    df.pred_LF2 <span class="op">=</span> df.n_test <span class="op">.*</span> df.LF2_μ_train</span>
+<span id="cb17-28"><a aria-hidden="true" href="#cb17-28" tabindex="-1"></a>    df.pred_naive <span class="op">=</span> df.n_test <span class="op">.*</span> df.p_observed_train</span>
+<span id="cb17-29"><a aria-hidden="true" href="#cb17-29" tabindex="-1"></a></span>
+<span id="cb17-30"><a aria-hidden="true" href="#cb17-30" tabindex="-1"></a>    <span class="fu">sort!</span>(df, <span class="op">:</span>n_train, rev<span class="op">=</span><span class="cn">true</span>)</span>
+<span id="cb17-31"><a aria-hidden="true" href="#cb17-31" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb17-32"><a aria-hidden="true" href="#cb17-32" tabindex="-1"></a></span>
+<span id="cb17-33"><a aria-hidden="true" href="#cb17-33" tabindex="-1"></a><span class="co"># labels and colors shared by the results table and figures</span></span>
+<span id="cb17-34"><a aria-hidden="true" href="#cb17-34" tabindex="-1"></a>approaches <span class="op">=</span> [</span>
+<span id="cb17-35"><a aria-hidden="true" href="#cb17-35" tabindex="-1"></a>    (label<span class="op">=</span><span class="st">"Naive"</span>, col<span class="op">=:</span>pred_naive, color<span class="op">=</span>CF_INK_SOFT),</span>
+<span id="cb17-36"><a aria-hidden="true" href="#cb17-36" tabindex="-1"></a>    (label<span class="op">=</span><span class="st">"LF Overall"</span>, col<span class="op">=:</span>pred_LF, color<span class="op">=</span>CF_BLUE),</span>
+<span id="cb17-37"><a aria-hidden="true" href="#cb17-37" tabindex="-1"></a>    (label<span class="op">=</span><span class="st">"LF Year-by-Year"</span>, col<span class="op">=:</span>pred_LF2, color<span class="op">=</span>CF_AMBER),</span>
+<span id="cb17-38"><a aria-hidden="true" href="#cb17-38" tabindex="-1"></a>    (label<span class="op">=</span><span class="st">"Bayesian"</span>, col<span class="op">=:</span>pred_bayes, color<span class="op">=</span>CF_RED),</span>
+<span id="cb17-39"><a aria-hidden="true" href="#cb17-39" tabindex="-1"></a>]</span>
+<span id="cb17-40"><a aria-hidden="true" href="#cb17-40" tabindex="-1"></a></span>
+<span id="cb17-41"><a aria-hidden="true" href="#cb17-41" tabindex="-1"></a><span class="fu">abs_error</span>(col) <span class="op">=</span> <span class="fu">sum</span>(<span class="fu">abs</span>.(predictions[!, col] <span class="op">.-</span> predictions.claims_test))</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The comparison covers the 1224 groups that appear in both the training years and 2007, which account for 99.8% of the 2007 exposures.</p>
+<div class="cell" data-execution_count="1" id="32">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb18-1"><a aria-hidden="true" href="#cb18-1" tabindex="-1"></a><span class="fu">DataFrame</span>(</span>
+<span id="cb18-2"><a aria-hidden="true" href="#cb18-2" tabindex="-1"></a>    <span class="st">"Approach"</span> <span class="op">=&gt;</span> [a.label for a <span class="kw">in</span> approaches],</span>
+<span id="cb18-3"><a aria-hidden="true" href="#cb18-3" tabindex="-1"></a>    <span class="st">"Predicted claims"</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="dt">Int</span>, <span class="fu">sum</span>(predictions[!, a.col])) for a <span class="kw">in</span> approaches],</span>
+<span id="cb18-4"><a aria-hidden="true" href="#cb18-4" tabindex="-1"></a>    <span class="st">"Actual claims"</span> <span class="op">=&gt;</span> <span class="fu">sum</span>(predictions.claims_test),</span>
+<span id="cb18-5"><a aria-hidden="true" href="#cb18-5" tabindex="-1"></a>    <span class="st">"Total absolute error"</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="dt">Int</span>, <span class="fu">abs_error</span>(a.col)) for a <span class="kw">in</span> approaches],</span>
+<span id="cb18-6"><a aria-hidden="true" href="#cb18-6" tabindex="-1"></a>    <span class="st">"Actual / Expected"</span> <span class="op">=&gt;</span> [<span class="fu">round</span>(<span class="fu">sum</span>(predictions.claims_test) <span class="op">/</span> <span class="fu">sum</span>(predictions[!, a.col]), digits<span class="op">=</span><span class="fl">3</span>) for a <span class="kw">in</span> approaches],</span>
+<span id="cb18-7"><a aria-hidden="true" href="#cb18-7" tabindex="-1"></a>)</span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
-<div><div style="float: left;"><span>1224×18 DataFrame</span></div><div style="float: right;"><span style="font-style: italic;">1199 rows omitted</span></div><div style="clear: both;"></div></div><div class="data-frame" style="overflow-x: scroll;">
+<div><div style="float: left;"><span>4×5 DataFrame</span></div><div style="clear: both;"></div></div><div class="data-frame" style="overflow-x: scroll;">
 <div aria-label="Scrollable data table" class="table-scroll" role="region" tabindex="0"><table class="data-frame caption-top table table-sm table-striped small">
 <thead>
-<tr class="header">
-<th class="rowNumber" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;">Row</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">Blind_Model</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">n_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">claims_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">pop_μ_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">p_observed_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">bayes_μ_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">bayes_se_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">LF_Z_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">LF_μ_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">LF2_μ_train</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">Calendar_Year_test</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">n_test</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">claims_test</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">p_observed_test</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">pred_bayes</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">pred_LF</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">pred_LF2</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;">pred_naive</th>
+<tr class="columnLabelRow header">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;">Row</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Approach</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Predicted claims</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Actual claims</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Total absolute error</th>
+<th data-quarto-table-cell-role="th" style="text-align: left;">Actual / Expected</th>
 </tr>
-<tr class="subheader headerLastRow even">
-<th class="rowNumber" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;"></th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="InlineStrings.String7">String7</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Union{Missing, Float64}">Float64?</th>
+<tr class="columnLabelRow even">
+<th class="stubheadLabel" data-quarto-table-cell-role="th" style="text-align: right; font-weight: bold;"></th>
+<th data-quarto-table-cell-role="th" style="text-align: left;" title="String">String</th>
 <th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
 <th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
 <th data-quarto-table-cell-role="th" style="text-align: left;" title="Int64">Int64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
-<th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
 <th data-quarto-table-cell-role="th" style="text-align: left;" title="Float64">Float64</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1</td>
-<td style="text-align: left;">K.7</td>
-<td style="text-align: right;">382210</td>
-<td style="text-align: right;">3365</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00880406</td>
-<td style="text-align: right;">0.00879363</td>
-<td style="text-align: right;">0.000160509</td>
-<td style="text-align: right;">1.0</td>
-<td style="text-align: right;">0.00880406</td>
-<td style="text-align: right;">0.00853456</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">215223</td>
-<td style="text-align: right;">1798</td>
-<td style="text-align: right;">0.00835413</td>
-<td style="text-align: right;">1892.59</td>
-<td style="text-align: right;">1894.84</td>
-<td style="text-align: right;">1836.83</td>
-<td style="text-align: right;">1894.84</td>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">1</td>
+<td style="text-align: left;">Naive</td>
+<td style="text-align: right;">33881</td>
+<td style="text-align: right;">33733</td>
+<td style="text-align: right;">4082</td>
+<td style="text-align: right;">0.996</td>
 </tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">2</td>
-<td style="text-align: left;">X.45</td>
-<td style="text-align: right;">192591</td>
-<td style="text-align: right;">1542</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0080066</td>
-<td style="text-align: right;">0.007995</td>
-<td style="text-align: right;">0.000195162</td>
-<td style="text-align: right;">1.0</td>
-<td style="text-align: right;">0.0080066</td>
-<td style="text-align: right;">0.00801192</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">99368</td>
-<td style="text-align: right;">789</td>
-<td style="text-align: right;">0.00794018</td>
-<td style="text-align: right;">794.447</td>
-<td style="text-align: right;">795.6</td>
-<td style="text-align: right;">796.129</td>
-<td style="text-align: right;">795.6</td>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">2</td>
+<td style="text-align: left;">LF Overall</td>
+<td style="text-align: right;">35424</td>
+<td style="text-align: right;">33733</td>
+<td style="text-align: right;">4516</td>
+<td style="text-align: right;">0.952</td>
 </tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">3</td>
-<td style="text-align: left;">AU.14</td>
-<td style="text-align: right;">188702</td>
-<td style="text-align: right;">1687</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00894002</td>
-<td style="text-align: right;">0.00890296</td>
-<td style="text-align: right;">0.00020534</td>
-<td style="text-align: right;">1.0</td>
-<td style="text-align: right;">0.00894002</td>
-<td style="text-align: right;">0.00874644</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">114742</td>
-<td style="text-align: right;">1071</td>
-<td style="text-align: right;">0.00933398</td>
-<td style="text-align: right;">1021.54</td>
-<td style="text-align: right;">1025.8</td>
-<td style="text-align: right;">1003.58</td>
-<td style="text-align: right;">1025.8</td>
+<tr class="dataRow odd">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">3</td>
+<td style="text-align: left;">LF Year-by-Year</td>
+<td style="text-align: right;">33960</td>
+<td style="text-align: right;">33733</td>
+<td style="text-align: right;">4555</td>
+<td style="text-align: right;">0.993</td>
 </tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">4</td>
-<td style="text-align: left;">W.16</td>
-<td style="text-align: right;">150304</td>
-<td style="text-align: right;">1064</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00707899</td>
-<td style="text-align: right;">0.00707184</td>
-<td style="text-align: right;">0.000203841</td>
-<td style="text-align: right;">0.991647</td>
-<td style="text-align: right;">0.00708082</td>
-<td style="text-align: right;">0.00691906</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">83039</td>
-<td style="text-align: right;">510</td>
-<td style="text-align: right;">0.00614169</td>
-<td style="text-align: right;">587.238</td>
-<td style="text-align: right;">587.984</td>
-<td style="text-align: right;">574.552</td>
-<td style="text-align: right;">587.832</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">5</td>
-<td style="text-align: left;">AU.11</td>
-<td style="text-align: right;">133445</td>
-<td style="text-align: right;">1188</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00890254</td>
-<td style="text-align: right;">0.00883305</td>
-<td style="text-align: right;">0.000265519</td>
-<td style="text-align: right;">1.0</td>
-<td style="text-align: right;">0.00890254</td>
-<td style="text-align: right;">0.00878751</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">70028</td>
-<td style="text-align: right;">642</td>
-<td style="text-align: right;">0.00916776</td>
-<td style="text-align: right;">618.561</td>
-<td style="text-align: right;">623.427</td>
-<td style="text-align: right;">615.372</td>
-<td style="text-align: right;">623.427</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">6</td>
-<td style="text-align: left;">BO.38</td>
-<td style="text-align: right;">125206</td>
-<td style="text-align: right;">775</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0061898</td>
-<td style="text-align: right;">0.00619253</td>
-<td style="text-align: right;">0.000225941</td>
-<td style="text-align: right;">0.846325</td>
-<td style="text-align: right;">0.00636009</td>
-<td style="text-align: right;">0.0061673</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">68966</td>
-<td style="text-align: right;">437</td>
-<td style="text-align: right;">0.00633646</td>
-<td style="text-align: right;">427.074</td>
-<td style="text-align: right;">438.63</td>
-<td style="text-align: right;">425.334</td>
-<td style="text-align: right;">426.886</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">7</td>
-<td style="text-align: left;">AO.7</td>
-<td style="text-align: right;">109746</td>
-<td style="text-align: right;">1055</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00961311</td>
-<td style="text-align: right;">0.00956919</td>
-<td style="text-align: right;">0.000285966</td>
-<td style="text-align: right;">0.987444</td>
-<td style="text-align: right;">0.00958404</td>
-<td style="text-align: right;">0.00956317</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">59534</td>
-<td style="text-align: right;">543</td>
-<td style="text-align: right;">0.00912084</td>
-<td style="text-align: right;">569.692</td>
-<td style="text-align: right;">570.576</td>
-<td style="text-align: right;">569.334</td>
-<td style="text-align: right;">572.307</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">8</td>
-<td style="text-align: left;">AJ.58</td>
-<td style="text-align: right;">107538</td>
-<td style="text-align: right;">891</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00828544</td>
-<td style="text-align: right;">0.00826096</td>
-<td style="text-align: right;">0.000257076</td>
-<td style="text-align: right;">0.907455</td>
-<td style="text-align: right;">0.00819405</td>
-<td style="text-align: right;">0.00824136</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">52176</td>
-<td style="text-align: right;">394</td>
-<td style="text-align: right;">0.00755136</td>
-<td style="text-align: right;">431.024</td>
-<td style="text-align: right;">427.533</td>
-<td style="text-align: right;">430.001</td>
-<td style="text-align: right;">432.301</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">9</td>
-<td style="text-align: left;">AJ.52</td>
-<td style="text-align: right;">107252</td>
-<td style="text-align: right;">691</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00644277</td>
-<td style="text-align: right;">0.00644543</td>
-<td style="text-align: right;">0.000239207</td>
-<td style="text-align: right;">0.799145</td>
-<td style="text-align: right;">0.00661453</td>
-<td style="text-align: right;">0.00644592</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">51952</td>
-<td style="text-align: right;">292</td>
-<td style="text-align: right;">0.00562057</td>
-<td style="text-align: right;">334.853</td>
-<td style="text-align: right;">343.638</td>
-<td style="text-align: right;">334.879</td>
-<td style="text-align: right;">334.715</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">10</td>
-<td style="text-align: left;">AJ.129</td>
-<td style="text-align: right;">100824</td>
-<td style="text-align: right;">693</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00687336</td>
-<td style="text-align: right;">0.00686469</td>
-<td style="text-align: right;">0.000270906</td>
-<td style="text-align: right;">0.8003</td>
-<td style="text-align: right;">0.00695814</td>
-<td style="text-align: right;">0.00685673</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">48920</td>
-<td style="text-align: right;">323</td>
-<td style="text-align: right;">0.00660262</td>
-<td style="text-align: right;">335.82</td>
-<td style="text-align: right;">340.392</td>
-<td style="text-align: right;">335.431</td>
-<td style="text-align: right;">336.245</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">11</td>
-<td style="text-align: left;">AU.58</td>
-<td style="text-align: right;">98015</td>
-<td style="text-align: right;">970</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00989644</td>
-<td style="text-align: right;">0.00979188</td>
-<td style="text-align: right;">0.000313325</td>
-<td style="text-align: right;">0.94683</td>
-<td style="text-align: right;">0.00975828</td>
-<td style="text-align: right;">0.00989406</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">53424</td>
-<td style="text-align: right;">508</td>
-<td style="text-align: right;">0.00950883</td>
-<td style="text-align: right;">523.122</td>
-<td style="text-align: right;">521.326</td>
-<td style="text-align: right;">528.58</td>
-<td style="text-align: right;">528.708</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">12</td>
-<td style="text-align: left;">X.38</td>
-<td style="text-align: right;">97642</td>
-<td style="text-align: right;">837</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00857213</td>
-<td style="text-align: right;">0.00854512</td>
-<td style="text-align: right;">0.000292569</td>
-<td style="text-align: right;">0.879527</td>
-<td style="text-align: right;">0.00841862</td>
-<td style="text-align: right;">0.00854678</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">49682</td>
-<td style="text-align: right;">396</td>
-<td style="text-align: right;">0.00797069</td>
-<td style="text-align: right;">424.539</td>
-<td style="text-align: right;">418.254</td>
-<td style="text-align: right;">424.621</td>
-<td style="text-align: right;">425.881</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">13</td>
-<td style="text-align: left;">Y.34</td>
-<td style="text-align: right;">92959</td>
-<td style="text-align: right;">734</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00789595</td>
-<td style="text-align: right;">0.00786948</td>
-<td style="text-align: right;">0.000286233</td>
-<td style="text-align: right;">0.823634</td>
-<td style="text-align: right;">0.00779048</td>
-<td style="text-align: right;">0.00785037</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">53780</td>
-<td style="text-align: right;">443</td>
-<td style="text-align: right;">0.00823726</td>
-<td style="text-align: right;">423.22</td>
-<td style="text-align: right;">418.972</td>
-<td style="text-align: right;">422.193</td>
-<td style="text-align: right;">424.644</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-<td style="text-align: right;">⋮</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1213</td>
-<td style="text-align: left;">BU.32</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00633077</td>
-<td style="text-align: right;">0.00157206</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00633077</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1214</td>
-<td style="text-align: left;">CA.5</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00632971</td>
-<td style="text-align: right;">0.00179153</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00632971</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1215</td>
-<td style="text-align: left;">D.18</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00634532</td>
-<td style="text-align: right;">0.00154824</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">512</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">0.00390625</td>
-<td style="text-align: right;">3.24881</td>
-<td style="text-align: right;">3.73652</td>
-<td style="text-align: right;">3.83434</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1216</td>
-<td style="text-align: left;">Q.7</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00641471</td>
-<td style="text-align: right;">0.00166908</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0192441</td>
-<td style="text-align: right;">0.0218937</td>
-<td style="text-align: right;">0.0224668</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1217</td>
-<td style="text-align: left;">BW.139</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00640531</td>
-<td style="text-align: right;">0.00167216</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00640531</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1218</td>
-<td style="text-align: left;">BG.8</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00645546</td>
-<td style="text-align: right;">0.0017266</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">28</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.180753</td>
-<td style="text-align: right;">0.204341</td>
-<td style="text-align: right;">0.20969</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1219</td>
-<td style="text-align: left;">R.35</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00647779</td>
-<td style="text-align: right;">0.00161922</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0129556</td>
-<td style="text-align: right;">0.0145958</td>
-<td style="text-align: right;">0.0149779</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1220</td>
-<td style="text-align: left;">I.6</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00636597</td>
-<td style="text-align: right;">0.00178451</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00636597</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1221</td>
-<td style="text-align: left;">BM.8</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00648241</td>
-<td style="text-align: right;">0.00177801</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00648241</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.00748894</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1222</td>
-<td style="text-align: left;">AJ.96</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00640576</td>
-<td style="text-align: right;">0.00179094</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00640576</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="odd">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1223</td>
-<td style="text-align: left;">AQ.1</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00642683</td>
-<td style="text-align: right;">0.00169356</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00642683</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0</td>
-</tr>
-<tr class="even">
-<td class="rowNumber" style="text-align: right; font-weight: bold;">1224</td>
-<td style="text-align: left;">AJ.118</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00642594</td>
-<td style="text-align: right;">0.00163521</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">2007</td>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.00642594</td>
-<td style="text-align: right;">0.0072979</td>
-<td style="text-align: right;">0.0</td>
-<td style="text-align: right;">0.0</td>
+<tr class="dataRow even">
+<td class="rowLabel" style="text-align: right; font-weight: bold;">4</td>
+<td style="text-align: left;">Bayesian</td>
+<td style="text-align: right;">34046</td>
+<td style="text-align: right;">33733</td>
+<td style="text-align: right;">3755</td>
+<td style="text-align: right;">0.991</td>
 </tr>
 </tbody>
 </table></div>
 </div>
 </div>
 </div>
-<div class="cell" data-execution_count="1" id="22">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb14-1"><a aria-hidden="true" href="#cb14-1" tabindex="-1"></a><span class="kw">let</span> df <span class="op">=</span> claims_summary_posterior</span>
-<span id="cb14-2"><a aria-hidden="true" href="#cb14-2" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>()</span>
-<span id="cb14-3"><a aria-hidden="true" href="#cb14-3" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>], title<span class="op">=</span><span class="st">"Cumulative Predictive Residual Error"</span>, subtitle<span class="op">=</span><span class="st">"(Lower is better predictive accuracy)"</span>, xlabel<span class="op">=</span>L<span class="st">"</span><span class="sc">$</span>i<span class="st">^{th}$ vehicle group"</span>, ylabel<span class="op">=</span>L<span class="st">"absolute error"</span>)</span>
-<span id="cb14-4"><a aria-hidden="true" href="#cb14-4" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, <span class="fu">cumsum</span>(<span class="fu">abs</span>.(df.pred_LF <span class="op">.-</span> df.claims_test)), label<span class="op">=</span><span class="st">"Limited Fluctuation Overall"</span>, color<span class="op">=</span>(<span class="op">:</span>purple, <span class="fl">0.5</span>))</span>
-<span id="cb14-5"><a aria-hidden="true" href="#cb14-5" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, <span class="fu">cumsum</span>(<span class="fu">abs</span>.(df.pred_LF2 <span class="op">.-</span> df.claims_test)), label<span class="op">=</span><span class="st">"Limited Fluctuation Year-by-Year"</span>, color<span class="op">=</span>(<span class="op">:</span>blue, <span class="fl">0.5</span>))</span>
-<span id="cb14-6"><a aria-hidden="true" href="#cb14-6" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, <span class="fu">cumsum</span>(<span class="fu">abs</span>.(df.pred_bayes <span class="op">.-</span> df.claims_test)), label<span class="op">=</span><span class="st">"Bayesian"</span>, color<span class="op">=</span>(<span class="op">:</span>red, <span class="fl">0.5</span>))</span>
-<span id="cb14-7"><a aria-hidden="true" href="#cb14-7" tabindex="-1"></a>    <span class="fu">lines!</span>(ax, <span class="fu">cumsum</span>(<span class="fu">abs</span>.(df.pred_naive <span class="op">.-</span> df.claims_test)), label<span class="op">=</span><span class="st">"Naive"</span>, color<span class="op">=</span>(<span class="op">:</span>grey10, <span class="fl">0.5</span>))</span>
-<span id="cb14-8"><a aria-hidden="true" href="#cb14-8" tabindex="-1"></a>    <span class="co"># xlims!(0,40)</span></span>
-<span id="cb14-9"><a aria-hidden="true" href="#cb14-9" tabindex="-1"></a>    <span class="co"># Legend(f[1,1],[s1,s2],["LFC"halign=:right,valign=:top)</span></span>
-<span id="cb14-10"><a aria-hidden="true" href="#cb14-10" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax, position<span class="op">=:</span>rb)</span>
-<span id="cb14-11"><a aria-hidden="true" href="#cb14-11" tabindex="-1"></a>    f</span>
-<span id="cb14-12"><a aria-hidden="true" href="#cb14-12" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</section>
+<section class="level3" id="bayesian-approach-has-lower-error">
+<h3 class="anchored" data-anchor-id="bayesian-approach-has-lower-error">Bayesian approach has lower error</h3>
+<p>Looking at the accumulated absolute error (FIG. 03), the Bayesian approach has meaningfully lower total error than the alternatives: about 8% below the naive approach and 17% below the better of the two Limited Fluctuation approaches.</p>
+<div class="cell" data-execution_count="1" id="34">
+<details class="code-fold">
+<summary>FIG. 03 plotting code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb19-1"><a aria-hidden="true" href="#cb19-1" tabindex="-1"></a><span class="kw">let</span> df <span class="op">=</span> predictions</span>
+<span id="cb19-2"><a aria-hidden="true" href="#cb19-2" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size<span class="op">=</span>(<span class="fl">720</span>, <span class="fl">460</span>))</span>
+<span id="cb19-3"><a aria-hidden="true" href="#cb19-3" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(</span>
+<span id="cb19-4"><a aria-hidden="true" href="#cb19-4" tabindex="-1"></a>        f[<span class="fl">1</span>, <span class="fl">1</span>];</span>
+<span id="cb19-5"><a aria-hidden="true" href="#cb19-5" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"FIG. 03 — CUMULATIVE ABSOLUTE PREDICTION ERROR, 2007"</span>,</span>
+<span id="cb19-6"><a aria-hidden="true" href="#cb19-6" tabindex="-1"></a>        subtitle<span class="op">=</span><span class="st">"lower is better"</span>,</span>
+<span id="cb19-7"><a aria-hidden="true" href="#cb19-7" tabindex="-1"></a>        xlabel<span class="op">=</span><span class="st">"vehicle groups, largest training exposure first"</span>,</span>
+<span id="cb19-8"><a aria-hidden="true" href="#cb19-8" tabindex="-1"></a>        ylabel<span class="op">=</span><span class="st">"cumulative absolute error (claims)"</span></span>
+<span id="cb19-9"><a aria-hidden="true" href="#cb19-9" tabindex="-1"></a>    )</span>
+<span id="cb19-10"><a aria-hidden="true" href="#cb19-10" tabindex="-1"></a>    <span class="cf">for</span> a <span class="kw">in</span> approaches</span>
+<span id="cb19-11"><a aria-hidden="true" href="#cb19-11" tabindex="-1"></a>        <span class="fu">lines!</span>(ax, <span class="fu">cumsum</span>(<span class="fu">abs</span>.(df[!, a.col] <span class="op">.-</span> df.claims_test)); label<span class="op">=</span>a.label, color<span class="op">=</span>a.color, linewidth<span class="op">=</span><span class="fl">2</span>)</span>
+<span id="cb19-12"><a aria-hidden="true" href="#cb19-12" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb19-13"><a aria-hidden="true" href="#cb19-13" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax; position<span class="op">=:</span>rb)</span>
+<span id="cb19-14"><a aria-hidden="true" href="#cb19-14" tabindex="-1"></a>    f</span>
+<span id="cb19-15"><a aria-hidden="true" href="#cb19-15" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</details>
 <div class="cell-output cell-output-display" data-execution_count="1">
 <div>
 <figure class="figure">
-<p><img alt="Cumulative absolute prediction errors for Bayesian, limited-fluctuation, year-by-year, and naive estimates." class="img-fluid figure-img" decoding="async" height="450" loading="lazy" src="index_files/figure-html/cell-12-output-1.svg" width="600"/></p>
-</figure>
-</div>
-</div>
-</div>
-<div class="cell" data-execution_count="1" id="24">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb15-1"><a aria-hidden="true" href="#cb15-1" tabindex="-1"></a><span class="kw">let</span></span>
-<span id="cb15-2"><a aria-hidden="true" href="#cb15-2" tabindex="-1"></a>    post <span class="op">=</span> claims_summary_posterior</span>
-<span id="cb15-3"><a aria-hidden="true" href="#cb15-3" tabindex="-1"></a>    X <span class="op">=</span> <span class="pp">@chain</span> <span class="fu">vcat</span>(train, test) <span class="cf">begin</span></span>
-<span id="cb15-4"><a aria-hidden="true" href="#cb15-4" tabindex="-1"></a>        <span class="fu">groupby</span>(<span class="op">:</span>Calendar_Year)</span>
-<span id="cb15-5"><a aria-hidden="true" href="#cb15-5" tabindex="-1"></a>        <span class="pp">@combine</span> <span class="op">:</span>claim_rate <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>claims) <span class="op">/</span> <span class="fu">sum</span>(<span class="op">:</span>n)</span>
-<span id="cb15-6"><a aria-hidden="true" href="#cb15-6" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb15-7"><a aria-hidden="true" href="#cb15-7" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>()</span>
-<span id="cb15-8"><a aria-hidden="true" href="#cb15-8" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(f[<span class="fl">1</span>, <span class="fl">1</span>], xlabel<span class="op">=</span><span class="st">"year"</span>, ylabel<span class="op">=</span><span class="st">"claims rate"</span>)</span>
-<span id="cb15-9"><a aria-hidden="true" href="#cb15-9" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, X.Calendar_Year, X.claim_rate, label<span class="op">=</span><span class="st">"data"</span>)</span>
-<span id="cb15-10"><a aria-hidden="true" href="#cb15-10" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, [<span class="fl">2007</span>], [<span class="fu">sum</span>(post.pred_bayes) <span class="op">/</span> <span class="fu">sum</span>(post.n_test)], label<span class="op">=</span><span class="st">"Bayes"</span>, marker<span class="op">=:</span>hline, markersize<span class="op">=</span><span class="fl">30</span>)</span>
-<span id="cb15-11"><a aria-hidden="true" href="#cb15-11" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, [<span class="fl">2007</span>], [<span class="fu">sum</span>(post.pred_LF) <span class="op">/</span> <span class="fu">sum</span>(post.n_test)], label<span class="op">=</span><span class="st">"LF Overall"</span>, marker<span class="op">=:</span>hline, markersize<span class="op">=</span><span class="fl">30</span>)</span>
-<span id="cb15-12"><a aria-hidden="true" href="#cb15-12" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, [<span class="fl">2007</span>], [<span class="fu">sum</span>(post.pred_LF2) <span class="op">/</span> <span class="fu">sum</span>(post.n_test)], label<span class="op">=</span><span class="st">"LF Year-by-Year"</span>, marker<span class="op">=:</span>hline, markersize<span class="op">=</span><span class="fl">30</span>)</span>
-<span id="cb15-13"><a aria-hidden="true" href="#cb15-13" tabindex="-1"></a>    <span class="fu">scatter!</span>(ax, [<span class="fl">2007</span>], [<span class="fu">sum</span>(post.pred_naive) <span class="op">/</span> <span class="fu">sum</span>(post.n_test)], label<span class="op">=</span><span class="st">"naive"</span>, marker<span class="op">=:</span>hline, markersize<span class="op">=</span><span class="fl">30</span>)</span>
-<span id="cb15-14"><a aria-hidden="true" href="#cb15-14" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax, position<span class="op">=:</span>rb)</span>
-<span id="cb15-15"><a aria-hidden="true" href="#cb15-15" tabindex="-1"></a>    <span class="fu">ylims!</span>(<span class="fl">0.005</span>, <span class="fl">0.008</span>)</span>
-<span id="cb15-16"><a aria-hidden="true" href="#cb15-16" tabindex="-1"></a>    f</span>
-<span id="cb15-17"><a aria-hidden="true" href="#cb15-17" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div>
-<figure class="figure">
-<p><img alt="Historical aggregate claims rates and the competing predictions for the following year." class="img-fluid figure-img" decoding="async" height="450" loading="lazy" src="index_files/figure-html/cell-13-output-1.svg" width="600"/></p>
+<p><img alt="Cumulative absolute prediction errors for Bayesian, limited-fluctuation, year-by-year, and naive estimates." class="img-fluid figure-img" decoding="async" height="460" loading="lazy" src="index_files/figure-html/cell-18-output-1.svg" width="720"/></p>
 </figure>
 </div>
 </div>
 </div>
 </section>
-<section class="level2" id="some-remarks-about-the-results">
-<h2 class="anchored" data-anchor-id="some-remarks-about-the-results">Some Remarks about the Results</h2>
-<p>With limited, real-world data drawing conclusions is a little bit messy because we don’t know what the ground-truth should be, but here are some thoughts that seem to be consistent with what the data and results suggest:</p>
+<section class="level3" id="total-actual-to-expected">
+<h3 class="anchored" data-anchor-id="total-actual-to-expected">Total Actual to Expected</h3>
+<p>Here, offsetting errors happen to leave the naive and LF year-by-year approaches (the latter is a good proxy for the former) with a total A/E slightly closer to 100% than the Bayesian approach (FIG. 04).</p>
+<p>Given the lower error of the Bayesian approach, one would expect that over multiple years it would produce more accurate predictions than the alternative methods.</p>
+<div class="cell" data-execution_count="1" id="36">
+<details class="code-fold">
+<summary>FIG. 04 plotting code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb20-1"><a aria-hidden="true" href="#cb20-1" tabindex="-1"></a><span class="kw">let</span> df <span class="op">=</span> predictions</span>
+<span id="cb20-2"><a aria-hidden="true" href="#cb20-2" tabindex="-1"></a>    yearly <span class="op">=</span> <span class="pp">@chain</span> <span class="fu">vcat</span>(train, test) <span class="cf">begin</span></span>
+<span id="cb20-3"><a aria-hidden="true" href="#cb20-3" tabindex="-1"></a>        <span class="fu">groupby</span>(<span class="op">:</span>Calendar_Year)</span>
+<span id="cb20-4"><a aria-hidden="true" href="#cb20-4" tabindex="-1"></a>        <span class="pp">@combine</span> <span class="op">:</span>claim_rate <span class="op">=</span> <span class="fu">sum</span>(<span class="op">:</span>claims) <span class="op">/</span> <span class="fu">sum</span>(<span class="op">:</span>n)</span>
+<span id="cb20-5"><a aria-hidden="true" href="#cb20-5" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb20-6"><a aria-hidden="true" href="#cb20-6" tabindex="-1"></a>    f <span class="op">=</span> <span class="fu">Figure</span>(size<span class="op">=</span>(<span class="fl">720</span>, <span class="fl">420</span>))</span>
+<span id="cb20-7"><a aria-hidden="true" href="#cb20-7" tabindex="-1"></a>    ax <span class="op">=</span> <span class="fu">Axis</span>(</span>
+<span id="cb20-8"><a aria-hidden="true" href="#cb20-8" tabindex="-1"></a>        f[<span class="fl">1</span>, <span class="fl">1</span>];</span>
+<span id="cb20-9"><a aria-hidden="true" href="#cb20-9" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"FIG. 04 — AGGREGATE CLAIMS RATE: ACTUAL VS PREDICTED"</span>,</span>
+<span id="cb20-10"><a aria-hidden="true" href="#cb20-10" tabindex="-1"></a>        xlabel<span class="op">=</span><span class="st">"calendar year"</span>, ylabel<span class="op">=</span><span class="st">"claims rate"</span>, xticks<span class="op">=</span><span class="fl">2005</span><span class="op">:</span><span class="fl">2007</span></span>
+<span id="cb20-11"><a aria-hidden="true" href="#cb20-11" tabindex="-1"></a>    )</span>
+<span id="cb20-12"><a aria-hidden="true" href="#cb20-12" tabindex="-1"></a>    <span class="fu">scatterlines!</span>(ax, yearly.Calendar_Year, yearly.claim_rate; color<span class="op">=</span>CF_INK, markersize<span class="op">=</span><span class="fl">12</span>, label<span class="op">=</span><span class="st">"Actual"</span>)</span>
+<span id="cb20-13"><a aria-hidden="true" href="#cb20-13" tabindex="-1"></a>    <span class="cf">for</span> (i, a) <span class="kw">in</span> <span class="fu">enumerate</span>(approaches)</span>
+<span id="cb20-14"><a aria-hidden="true" href="#cb20-14" tabindex="-1"></a>        <span class="co"># nudge the markers sideways so the predictions don't sit on top of each other</span></span>
+<span id="cb20-15"><a aria-hidden="true" href="#cb20-15" tabindex="-1"></a>        <span class="fu">scatter!</span>(</span>
+<span id="cb20-16"><a aria-hidden="true" href="#cb20-16" tabindex="-1"></a>            ax, [<span class="fl">2007</span> <span class="op">+</span> <span class="fl">0.06</span> <span class="op">*</span> (i <span class="op">-</span> <span class="fl">2.5</span>)], [<span class="fu">sum</span>(df[!, a.col]) <span class="op">/</span> <span class="fu">sum</span>(df.n_test)];</span>
+<span id="cb20-17"><a aria-hidden="true" href="#cb20-17" tabindex="-1"></a>            color<span class="op">=</span>a.color, marker<span class="op">=:</span>hline, markersize<span class="op">=</span><span class="fl">28</span>, label<span class="op">=</span>a.label</span>
+<span id="cb20-18"><a aria-hidden="true" href="#cb20-18" tabindex="-1"></a>        )</span>
+<span id="cb20-19"><a aria-hidden="true" href="#cb20-19" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb20-20"><a aria-hidden="true" href="#cb20-20" tabindex="-1"></a>    <span class="fu">xlims!</span>(ax, <span class="fl">2004.7</span>, <span class="fl">2007.3</span>)</span>
+<span id="cb20-21"><a aria-hidden="true" href="#cb20-21" tabindex="-1"></a>    <span class="fu">ylims!</span>(ax, <span class="fl">0.0069</span>, <span class="fl">0.0077</span>)</span>
+<span id="cb20-22"><a aria-hidden="true" href="#cb20-22" tabindex="-1"></a>    <span class="fu">axislegend</span>(ax; position<span class="op">=:</span>lb)</span>
+<span id="cb20-23"><a aria-hidden="true" href="#cb20-23" tabindex="-1"></a>    f</span>
+<span id="cb20-24"><a aria-hidden="true" href="#cb20-24" tabindex="-1"></a><span class="kw">end</span></span></code></pre></div><button class="code-copy-button" title="Copy to Clipboard"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div>
+<figure class="figure">
+<p><img alt="Historical aggregate claims rates and the competing predictions for the following year." class="img-fluid figure-img" decoding="async" height="420" loading="lazy" src="index_files/figure-html/cell-19-output-1.svg" width="720"/></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section class="level3" id="some-remarks-about-the-results">
+<h3 class="anchored" data-anchor-id="some-remarks-about-the-results">Some Remarks about the Results</h3>
+<p>With limited, real-world data, drawing conclusions is a little bit messy because we don’t know what the ground truth should be, but here are some thoughts that seem to be consistent with what the data and results suggest:</p>
 <ul>
-<li>The Bayesian approach partially pools the data: it’s an approach in-between assuming each group is independent from the rest and assuming that a single rate applies to all exposures.</li>
-<li>The partial pooling limits over-fitting, which happens with the naive approach. Our Bayesian approach is somewhat skeptical of groups with low observation counts that stand out from the rest. But it also doesn’t forgoe useful data, as it learns from even low exposures according to what’s consistent with probability theory (Baye’s rule).</li>
-<li>The naive approach is pretty close to the textbook definition of over-fitting. The LF approaches appear to be under-fitting group-level as there are only $(sum(claims_summary_posterior.LF_Z_train .&gt;= .9999)) groups with “full credibility” (<code>Z=1</code>), even though there are groups with less than “full credibility” with over 100,000 observations in the training set.</li>
+<li>The Bayesian approach partially pools the data: it’s an approach in between assuming each group is independent from the rest and assuming that a single rate applies to all exposures.</li>
+<li>The partial pooling limits over-fitting, which happens with the naive approach. Our Bayesian approach is somewhat skeptical of groups with low observation counts that stand out from the rest. But it also doesn’t forgo useful data, as it learns from even low exposures according to what’s consistent with probability theory (Bayes’ rule).</li>
+<li>The naive approach is pretty close to the textbook definition of over-fitting. The LF approaches appear to be under-fitting at the group level, as there are only 4 groups with “full credibility” (<code>Z=1</code>), even though there are groups with less than “full credibility” with over 100,000 observations in the training set.</li>
 </ul>
+</section>
+</section>
+<section class="level2" id="conclusion">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>This post shows that the Bayesian approach results in claims predictions with less total predictive error than the limited fluctuation method.</p>
+<section class="level3" id="further-thoughts">
+<h3 class="anchored" data-anchor-id="further-thoughts">Further thoughts</h3>
+<p>The Bayesian approach could be extended to improve its accuracy even further:</p>
+<ul>
+<li>Using vehicle make data to add more hierarchical structure to the statistical model. For example, one may observe that Porsches experience crashes at a higher rate than Volvos. LFC cannot embed that sort of overlapping hierarchy into its framework.</li>
+<li>The Bayesian hyperparameter provides a framework to think about “unseen” make-model combinations.</li>
+</ul>
+</section>
+<section class="level3" id="downsides-to-the-bayesian-approach">
+<h3 class="anchored" data-anchor-id="downsides-to-the-bayesian-approach">Downsides to the Bayesian approach</h3>
+<ul>
+<li>Computationally intensive. Complex <code>@model</code>s can take a very long time to run (many hours), compared to relatively quick frequentist methods like maximum likelihood estimation.</li>
+</ul>
+</section>
+<section class="level3" id="further-reading">
+<h3 class="anchored" data-anchor-id="further-reading">Further Reading</h3>
+<p>If this post has piqued your interest in Bayesian techniques, the following books are recommended learning resources (from easiest to most difficult):</p>
+<ul>
+<li><a href="https://xcelab.net/rm/">Statistical Rethinking</a>
+<ul>
+<li>See also <a href="https://github.com/StatisticalRethinkingJulia/StatisticalRethinking.jl">StatisticalRethinking.jl</a> for Julia implementations of all of the book’s code and utility functions</li>
+</ul></li>
+<li><a href="https://www.bayesrulesbook.com/">Bayes Rules!</a></li>
+<li><a href="https://sites.stat.columbia.edu/gelman/book/">Bayesian Data Analysis</a></li>
+</ul>
+<p>Related posts on this site:</p>
+<ul>
+<li><a href="../../posts/credibility-sparse-data/index.html">Credibility When Claims Are Scarce</a> compares limited fluctuation, Bühlmann–Straub, and hierarchical Bayes on simulated mortality data where the true rates are known.</li>
+<li><a href="../../posts/bayesian-claims-demo/index.html">Bayesian Markov-Chain-Monte-Carlo and Claims Data</a> walks through a Turing.jl model with more MCMC diagnostics.</li>
+</ul>
+</section>
 </section>
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
